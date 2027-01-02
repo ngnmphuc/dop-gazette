@@ -250,19 +250,39 @@ function ensureLogData(){
   fetch("build.json?t="+Math.floor(Date.now()/60000),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(v){D.build=v&&v.at?v:null}).catch(function(){D.build=null}).then(function(){if(ui.r.v==="scope")renderView()});
   getJSON("feed/runs.json").then(function(v){if(!Array.isArray(v))throw new Error("bad");D.fruns=v;LS.log="ok"}).catch(function(){D.fruns=null;LS.log="err"}).then(function(){if(ui.r.v==="scope")renderView()});
 }
-// Live award results (data/live.json, written every 5 minutes during a ceremony): fetched with the festivals, then
-// every minute while an event is live; the festival pages re-render when it changes
-var liveTimer=null;
-function loadLive(){
-  return getJSON("live.json").then(function(v){
-    if(!v||!Array.isArray(v.events))throw new Error("bad");
-    var changed=!D.live||D.live.updatedAt!==v.updatedAt;
-    D.live=v;
-    if(v.live&&!liveTimer)liveTimer=setInterval(function(){if(document.visibilityState!=="hidden")loadLive()},60000);
-    if(!v.live&&liveTimer){clearInterval(liveTimer);liveTimer=null}
-    if(changed&&ui.r&&(ui.r.v==="festivals"||ui.r.v==="festival"))refresh();
-  }).catch(function(){if(!D.live)D.live={events:[]}});
+// Read the small live snapshot independently of the feed and Pages deploys.
+var liveTimer=null,liveRequest=null;
+function watchingAwards(){return ui.r&&(ui.r.v==="festivals"||ui.r.v==="festival")}
+function acceptLive(v){
+  if(!v||!Array.isArray(v.events)||!Number.isFinite(Date.parse(v.updatedAt)))return;
+  if(D.live&&Date.parse(D.live.updatedAt)>=Date.parse(v.updatedAt))return;
+  var changed=!D.live||JSON.stringify(D.live.events)!==JSON.stringify(v.events);
+  D.live=v;
+  if(changed&&watchingAwards())refresh();
 }
+function scheduleLive(){
+  clearTimeout(liveTimer);
+  if(document.hidden||!watchingAwards())return;
+  liveTimer=setTimeout(loadLive,D.live&&D.live.live?15000:60000);
+}
+function loadLive(){
+  if(liveRequest)return liveRequest;
+  var tasks=[getJSON("live.json").then(acceptLive)];
+  if(watchingAwards()&&location.hostname==="ngnmphuc.github.io"&&!document.hidden){
+    var bucket=Math.floor(Date.now()/15000);
+    tasks.push(fetch("https://raw.githubusercontent.com/ngnmphuc/dop-gazette/live-awards/live.json?t="+bucket,
+      {cache:"no-store",credentials:"omit",signal:AbortSignal.timeout(9000)})
+      .then(function(r){return r.ok?r.json():null}).then(acceptLive));
+  }
+  liveRequest=Promise.allSettled(tasks).then(function(){liveRequest=null;scheduleLive()});
+  return liveRequest;
+}
+function resumeLive(){
+  if(!document.hidden&&watchingAwards())loadLive();else clearTimeout(liveTimer);
+}
+document.addEventListener("visibilitychange",resumeLive);
+window.addEventListener("online",resumeLive);
+window.addEventListener("hashchange",function(){setTimeout(resumeLive,0)});
 var FILM_META_INDEX={source:null,imdb:Object.create(null),qid:Object.create(null),page:Object.create(null),titleYear:Object.create(null),title:Object.create(null)};
 function filmMetadataFor(f){
   var data=D.filmMeta&&D.filmMeta.films||[],ix=FILM_META_INDEX;

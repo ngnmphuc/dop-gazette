@@ -1,0 +1,34 @@
+name: Live Awards
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/live.mjs', 'scripts/lib/live-*.mjs', 'config/live.json', 'data/event-times.json', '.github/workflows/live-awards.yml']
+  schedule:
+    - cron: "8,38 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: live-awards
+  cancel-in-progress: false
+jobs:
+  results:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            scripts
+            js
+            config
+            tests
+            data
+      - run: node tests/test-live.mjs
+      - name: Track confirmed ceremonies on a separate results branch
+        run: |
+          git fetch -q --depth=1 origin data
+          git show FETCH_HEAD:data/festivals.json > data/festivals.json
+          git show FETCH_HEAD:data/live.json > data/live.json
+          bash scripts/live-watch.sh

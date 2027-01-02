@@ -1,8 +1,7 @@
-// Live award results. During a ceremony (its confirmed dates, from 12 h before the first day to 36 h after the
-// last), reads the event's official site (the home page and the results/winners pages it links to) and press
-// "winners" articles found through Bing News, and records the winners it can match against the known nominees
-// (scripts/lib/live-match.mjs) in data/live.json. Runs in every gather pass; during a ceremony the keepalive
-// workflow starts a run every 5 minutes.
+// Collect public results from the official site, trade RSS and Bing News.
+// The quick watcher reuses saved URLs and avoids rendered-page fallbacks.
+// The normal gather also imports its snapshot. Only confirmed winners are
+// applied to nominee cards. One marked press report remains provisional.
 //   node scripts/live.mjs            live pass (writes data/live.json)
 //   node scripts/live.mjs --eval     replays the matcher on each event's latest edition, whose winners are known,
 //                                    and writes data/live-eval.json: an event shows live winners on the site only
@@ -10,6 +9,7 @@
 //   node scripts/live.mjs --now 2027-03-14T22:00Z   pretend it is that time (testing)
 // Winners are only ever taken from the event's own site, or from two different press outlets agreeing. Wikipedia
 // is not used here.
+import { decide, reconcile, nsfc } from "./lib/live-results.mjs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,12 +43,15 @@ async function get(u, ms = 15000) {
 // requests a minute, so calls are spaced out.
 let lastJina = 0;
 async function getRendered(u) {
-  const direct = await get(u);
+  const direct = await get(u, fast ? 6500 : 15000);
+  if (fast) return direct;
   const thin = direct.ok && pageLines(direct.text).length < 40;
   if (direct.ok && !thin) return direct;
-  const wait = lastJina + 3500 - Date.now();
+  const slot = Math.max(lastJina + 3500, Date.now());
+  lastJina = slot;
+  const wait = slot - Date.now();
   if (wait > 0) await sleep(wait);
-  lastJina = Date.now();
+
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(), 30000);
   try {
@@ -60,7 +63,8 @@ async function getRendered(u) {
     return direct.ok ? direct : { ok: false, err: (direct.err || "") + "; reader " + (e.name === "AbortError" ? "timeout" : e.message), url: u };
   } finally { clearTimeout(t); }
 }
-const site = (h) => h.replace(/^www\./, "").split(".").slice(-2).join(".");
+const site = h => h.split(".").slice(/\.(co\.uk|com\.au|co\.jp)$/.test(h) ? -3 : -2).join(".");
+const fast = process.env.LIVE_FAST === "1";
 
 // Links on an official page that lead to results: same site, a winner/award word in the address or the link text
 function resultLinks(html, base, year) {
@@ -81,23 +85,27 @@ function resultLinks(html, base, year) {
 
 // Press "winners" articles for an edition, through Bing News
 async function pressArticles(name, short, year) {
-  const key = (short || name).toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+  const key = (short || name).toLowerCase().split(/\s+/).filter(w => w.length > 2 && !/^(awards?|film|the|festival)$/.test(w));
   const urls = [], hosts = new Set();
   const items = [];
   let err = "";
-  // News search, then the trade papers that publish a full "winners list" for most ceremonies
-  for (const q of [`"${short || name}" ${year} winners`, `${short || name} ${year} winners list site:variety.com`, `${short || name} ${year} winners list site:deadline.com`]) {
-    const r = await get("https://www.bing.com/news/search?format=rss&q=" + encodeURIComponent(q));
+  const queries = [`"${short || name}" ${year} winners`];
+  if (!fast) queries.push(...["variety.com","deadline.com"].map(h=>`${short || name} ${year} winners list site:${h}`));
+  const feeds = ["https://variety.com/feed/","https://deadline.com/feed/","https://www.hollywoodreporter.com/feed/",
+    ...queries.map(q=>"https://www.bing.com/news/search?format=rss&q="+encodeURIComponent(q))];
+  const responses = await Promise.all(feeds.map(u=>get(u,fast?6500:12000)));
+  for (const r of responses) {
     if (r.ok) items.push(...parseFeed(r.text).items); else err = r.err;
-    await sleep(500);
   }
   if (!items.length && err) return { urls: [], err };
   for (const it of items) {
     const u = bingTarget(it.link) || it.link;
     const h = hostOf(u);
     const t = (it.title || "").toLowerCase();
-    if (!PRESS.test(h) || hosts.has(site(h))) continue;
-    if (!/winner|wins|won|palmar|laureat|ganador|vincitor|gewinner/.test(t) || !key.some((w) => t.includes(w))) continue;
+    if (!PRESS.test(h) || hosts.has(site(h)) || !/^https:\/\//i.test(u)) continue;
+    if (!t.includes(String(year)) && !u.includes("/"+year+"/") && !u.includes("-"+year+"-")) continue;
+    if (/prediction|odds|who should|forecast/.test(t)) continue;
+    if (!/winner|wins|won|palmar|laureat|ganador|vincitor|gewinner/.test(t) || (!key.length || !key.every(w => t.includes(w)))) continue;
     hosts.add(site(h)); urls.push(u);
     if (urls.length >= 4) break;
   }
@@ -108,78 +116,57 @@ async function pressArticles(name, short, year) {
 // edition's award names with the competition line-up as candidates
 function candidates(e) {
   if (!e) return [];
-  const grid = (e.cats || []).filter((c) => (c.n || []).length > 1);
-  if (grid.length) return e.cats.map((c) => ({ a: c.a, n: c.n.map((x) => ({ t: x.t, who: x.who })) }));
+  const grid = (e.cats || []).filter(c => (c.n || []).length > 1 && !["shortlist","longlist"].includes(c.stage));
+  if (grid.length) return grid.map((c) => ({ a: c.a, n: c.n.map((x) => ({ t: x.t, who: x.who })) }));
   const films = (e.films || []).map((f) => ({ t: f.t, who: (f.dir || []).join(", ") }));
   if (!films.length) return [];
   // Acting prizes at festivals name the performer, who is not in the line-up: left out rather than guessed
   return (e.cats || []).filter((c) => !/actor|actress|performance|interpret|acteur|actrice|actriz|attore|attrice|darsteller|schauspiel/i.test(c.a)).map((c) => ({ a: c.a, n: films }));
 }
 
-async function readEvent(e, year) {
+async function readEvent(e, year, old) {
   const cats = candidates(e);
   const sources = [], per = [];
   if (!cats.length) return { sources, winners: {}, note: "nominees not known yet" };
-  // Results pages named in config/live.json ("{year}" is the edition year), read first
-  for (const tpl of LIVECFG.pages?.[e.id] || []) {
-    const u = tpl.replace(/\{year\}/g, year);
+  const seen = new Set();
+  async function scan(u, kind) {
+    if (seen.has(u)) return;
+    seen.add(u);
     const r = await getRendered(u);
-    sources.push({ u, kind: "official", ok: r.ok, err: r.err, via: r.via });
-    if (r.ok) per.push({ kind: "official", host: site(hostOf(r.url)), w: findWinners(pageLines(r.text), cats) });
-  }
-  // Official site
-  if (e.site) {
-    const home = await getRendered(e.site);
-    sources.push({ u: e.site, kind: "official", ok: home.ok, err: home.err, via: home.via });
-    if (home.ok) {
-      per.push({ kind: "official", host: site(hostOf(home.url)), w: findWinners(pageLines(home.text), cats) });
-      for (const u of resultLinks(home.text, home.url, year)) {
-        const r = await getRendered(u);
-        sources.push({ u, kind: "official", ok: r.ok, err: r.err, via: r.via });
-        if (r.ok) per.push({ kind: "official", host: site(hostOf(r.url)), w: findWinners(pageLines(r.text), cats) });
-      }
+    const h = hostOf(r.url);
+    const ok = !!(r.ok && h && (kind === "official" ? site(h) === site(hostOf(u)) : PRESS.test(h)));
+    sources.push({u, kind, ok, err:r.err});
+    if (!ok) return;
+    const w = findWinners(pageLines(r.text), cats);
+    // Generic homepages and nomination stories need an explicit winner marker.
+    for (const [a,v] of Object.entries(w)) {
+      if (v.how !== "marked" && (kind === "press" || !/winner|palmar|results|gewinner/i.test(u))) delete w[a];
     }
+    per.push({kind,host:site(h),url:u,w});
+    return r;
   }
-  // Press
-  const pr = await pressArticles(e.name, e.short, year);
-  if (pr.err) sources.push({ u: "bing news", kind: "press", ok: false, err: pr.err });
-  for (const u of pr.urls) {
-    const r = await getRendered(u);
-    sources.push({ u, kind: "press", ok: r.ok, err: r.err, via: r.via });
-    // A "winners list" article from a trade paper counts on its own when the winner is explicitly marked
-    if (r.ok) per.push({ kind: "press", host: site(hostOf(r.url)), list: /winner/i.test(u) && /(variety|deadline|hollywoodreporter|indiewire|screendaily)\./.test(hostOf(u)), w: findWinners(pageLines(r.text), cats) });
-    await sleep(300);
-  }
-  // Official result wins; press only when two outlets agree; any disagreement drops the category
-  const winners = {};
-  for (const c of cats) {
-    const off = per.filter((p) => p.kind === "official" && p.w[c.a]).map((p) => p.w[c.a]);
-    const press = per.filter((p) => p.kind === "press" && p.w[c.a]);
-    const offT = new Set(off.map((x) => x.t));
-    if (offT.size === 1) {
-      const conflict = press.some((p) => p.w[c.a].t !== off[0].t);
-      winners[c.a] = { t: off[0].t, who: off[0].who, by: "official", src: per.filter((p) => p.kind === "official" && p.w[c.a]).map((p) => p.host)[0], conflict: conflict || undefined };
-      continue;
-    }
-    if (offT.size > 1) continue;
-    const byT = {};
-    press.forEach((p) => (byT[p.w[c.a].t] ||= []).push(p.host));
-    const ts = Object.keys(byT);
-    if (ts.length !== 1) continue; // outlets disagree: nothing
-    const agree = press.filter((p) => p.w[c.a].t === ts[0]);
-    const single = agree.length === 1 && agree[0].list && agree[0].w[c.a].how === "marked";
-    if (new Set(byT[ts[0]]).size >= 2 || single) {
-      const w = agree[0].w[c.a];
-      winners[c.a] = { t: w.t, who: w.who, by: "press", src: [...new Set(byT[ts[0]])].join(", ") };
-    }
-  }
-  return { sources, winners };
+  const direct = (LIVECFG.pages?.[e.id] || []).map(t=>t.replace(/\{year\}/g,year));
+  const pinned = (old?.sources || []).filter(x=>x.kind==="press" && x.ok && PRESS.test(hostOf(x.u)) && /^https:\/\//.test(x.u)).map(x=>x.u);
+  const search = fast && pinned.length >= 2 && new Date(NOW).getUTCMinutes()%5 ? {urls:[]} : pressArticles(e.name,e.short,year);
+  const official = (async()=>{
+    if (!e.site) return;
+    const home = await scan(e.site,"official");
+    if (home) await Promise.all(resultLinks(home.text,home.url,year).filter(u=>!(/20\d\d/.test(u) && !u.includes(String(year)))).map(u=>scan(u,"official")));
+  })();
+  const pr = await search;
+  if (pr.err) sources.push({u:"press feeds", kind:"press", ok:false, err:pr.err});
+  const urls = [...new Set([...pr.urls,...pinned])].slice(0,6);
+  await Promise.all([official,...direct.map(u=>scan(u,"official")),...urls.map(u=>scan(u,"press"))]);
+  per.sort((a,b)=>a.url.localeCompare(b.url));
+  sources.sort((a,b)=>a.u.localeCompare(b.u));
+  return {sources,...decide(cats,per)};
 }
 
 const LIVECFG = await readJSON(path.join(ROOT, "config", "live.json"), { verified: {}, pages: {} });
 const fest = await readJSON(path.join(ROOT, "data", "festivals.json"), null);
 if (!fest || !Array.isArray(fest.festivals)) { console.log("Live: no festivals.json, nothing to do."); process.exit(0); }
-const byId = Object.fromEntries(fest.festivals.map((e) => [e.id, e]));
+const times = (await readJSON(path.join(ROOT,"data","event-times.json"),{})).items || {};
+const byId = Object.fromEntries([...(fest.announced || []),...fest.festivals].map(e=>[e.id+":"+e.year,e]));
 
 if (EVAL) {
   // Replay on the latest edition of every event whose winners are known
@@ -204,32 +191,44 @@ if (EVAL) {
 
 // Live pass
 const cfg = LIVECFG;
-const prev = await readJSON(path.join(ROOT, "data", "live.json"), { events: [] });
+let prev = await readJSON(path.join(ROOT, "data", "live.json"), { events: [] });
+const quick = await readJSON(path.join(ROOT,"data","live-fast.json"),null);
+if (quick && Date.parse(quick.updatedAt) > (Date.parse(prev.updatedAt)||0)) prev = quick;
 const prevBy = Object.fromEntries((prev.events || []).map((x) => [x.id + ":" + x.year, x]));
 const H = 36e5;
 const events = [];
 for (const u of fest.upcoming || []) {
   if (!["confirmed"].includes(u.dates) || !u.start) continue; // estimated dates never open a live window
-  const s = Date.parse(u.start + "T00:00:00Z") - 12 * H, end = Date.parse((u.end || u.start) + "T23:59:59Z") + 36 * H;
+  const at = Date.parse(times[u.id+"-"+u.year]?.at);
+  const s = Number.isFinite(at) ? at : Date.parse(u.start + "T00:00:00Z") - 12 * H, end = Number.isFinite(at) ? at + 8*H : Date.parse((u.end || u.start) + "T23:59:59Z") + 36 * H;
   if (NOW < s - 7 * 24 * H || NOW > end) continue; // keep a week of "coming up" notice
-  const e = byId[u.id];
+  const e = byId[u.id+":"+u.year];
   const sameEdition = e && +e.year === +u.year;
   const ev = { id: u.id, name: u.name, year: u.year, start: u.start, end: u.end || u.start, official: u.site || e?.site || "", state: NOW < s ? "soon" : "live", trusted: !!cfg.verified?.[u.id], winners: {}, sources: [] };
   const old = prevBy[u.id + ":" + u.year];
-  if (old) ev.winners = old.winners || {};
+  if (Number.isFinite(at)) ev.startsAt = new Date(at).toISOString();
+  if (old && ev.state === "live") {
+    ev.winners = Object.fromEntries(Object.entries(old.winners || {}).filter(([,w]) =>
+      w.by === "official" || (w.by === "press" && new Set((w.src || "").split(", ")).size >= 2)));
+  }
   if (ev.state === "live") {
-    if (!sameEdition) ev.note = "nominees not known yet";
+    if (u.id === "nsfc") {
+      const url = "https://nationalsocietyoffilmcritics.com/";
+      const r = await get(url);
+      ev.sources = [{u:url,kind:"official",ok:r.ok}];
+      const winners = r.ok && hostOf(r.url)===hostOf(url) ? nsfc(r.text,u.year) : {};
+      Object.assign(ev,reconcile(ev,{winners},new Date(NOW).toISOString()));
+    } else if (!sameEdition || ["shortlist","longlist"].includes(e.nominationStage)) ev.note = "nominees not known yet";
     else {
-      const r = await readEvent(e, u.year);
+      const r = await readEvent(e, u.year, old);
       ev.sources = r.sources.map((x) => ({ u: x.u, kind: x.kind, ok: x.ok }));
-      const stamp = new Date().toISOString();
-      for (const [a, w] of Object.entries(r.winners)) if (!ev.winners[a] || ev.winners[a].t !== w.t) ev.winners[a] = { ...w, at: stamp };
+      Object.assign(ev,reconcile(ev,r,new Date(NOW).toISOString()));
       if (r.note) ev.note = r.note;
     }
   }
   events.push(ev);
 }
-const out = { v: 1, updatedAt: new Date(NOW).toISOString(), live: events.some((x) => x.state === "live"), events };
+const out = { v: 2, updatedAt: new Date(NOW).toISOString(), live: events.some((x) => x.state === "live"), events };
 const file = path.join(ROOT, "data", "live.json");
 const before = await fs.readFile(file, "utf8").catch(() => "");
 const strip = (s) => s.replace(/"updatedAt":\s*"[^"]*"/, "");

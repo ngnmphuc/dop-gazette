@@ -1,3 +1,26 @@
+import assert from "node:assert/strict";
+import {decide,reconcile,nsfc} from "../scripts/lib/live-results.mjs";
+{
+  const a="Best Cinematography", cats=[{a}];
+  const vote=(host,who="A",kind="press")=>({host,kind,w:{[a]:{t:"Same film",who,how:"marked"}}});
+  const one=vote("one.example"), two=vote("two.example"), off=vote("official.example","A","official");
+  const first=decide(cats,[one,one]);
+  assert.equal(first.reported[a].who,"A");
+  assert.deepEqual(first.winners,{});
+  const confirmed=decide(cats,[one,two]);
+  assert.equal(confirmed.winners[a].by,"press");
+  assert.equal(decide(cats,[off]).winners[a].by,"official");
+  const conflict=decide(cats,[one,vote("two.example","B")]);
+  assert.deepEqual(conflict.conflicts,[a]);
+  assert.deepEqual(reconcile(confirmed,conflict,"now").winners,{});
+  const upgraded=reconcile(confirmed,decide(cats,[off]),"now");
+  assert.equal(upgraded.winners[a].by,"official");
+  assert.equal(reconcile(upgraded,decide(cats,[]),"later").winners[a].at,"now");
+  const html='<div id="post-42">Named Best Picture of 2025<p>BEST PICTURE: “Example” (45 points)<br>Runners-up:<br>“Other” (35 points)</p></div>';
+  assert.deepEqual(nsfc(html,2027),{});
+  assert.equal(nsfc(html,2026)["Best Picture"].t,"Example");
+  console.log("Live consensus, corrections, retention and NSFC edition checks passed");
+}
 // Unit test of the live winners matcher (scripts/lib/live-match.mjs): node tests/test-live.mjs
 import { pageLines, findWinners } from "../scripts/lib/live-match.mjs";
 

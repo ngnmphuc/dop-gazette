@@ -183,6 +183,11 @@ stage "film metadata index" ok "shared film metadata and source-tracked camera/l
 if [ "$RUN_MODE" = "publish" ]; then
   stage "live results" skipped "publish only"
 else
+if [[ -z "${LIVE_CMD:-}" && "${GITHUB_REPOSITORY:-}" = "ngnmphuc/dop-gazette" ]]; then
+  if git fetch -q --depth=1 origin refs/heads/live-awards; then
+    git show FETCH_HEAD:live.json > data/live-fast.json || rm -f data/live-fast.json
+  fi
+fi
 cp data/live.json "$TMP/live.prev.json" 2>/dev/null || true
 set +e
 timeout 150 bash -c "${LIVE_CMD:-node scripts/live.mjs}"

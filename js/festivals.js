@@ -501,8 +501,21 @@ function liveBanner(ev,withName){
   if(!ev)return"";
   var n=Object.keys(ev.winners||{}).length;
   var head=ev.state==="live"?'<span class="live-dot" aria-hidden="true"></span><b>LIVE</b>':"<b>Coming up</b>";
-  var what=ev.state==="live"?(ev.note==="nominees not known yet"?"Results will show once the nominees are listed":plural(n,"category","categories")+" announced so far · updated "+hmLocal(D.live.updatedAt)):"Live results from "+esc(dmy(new Date(ev.start+"T12:00:00")));
-  return'<div class="livebar'+(ev.state==="live"?" on":"")+'" role="status">'+head+(withName?' <a href="#festival-'+esc(ev.id)+'-'+esc(ev.year)+'">'+esc(ev.name)+" "+esc(ev.year)+"</a>":"")+' <span>'+what+"</span>"+"</div>";
+  var what=ev.state==="live"?(ev.note==="nominees not known yet"?"Waiting for nominees":plural(n,"category","categories")+" confirmed"):"Live results from "+esc(dmy(new Date(ev.start+"T12:00:00")))+(ev.startsAt?" · "+esc(hmLocal(ev.startsAt)):"");
+  var link=withName&&festList().some(function(e){return e.id===ev.id&&+e.year===+ev.year});
+  var name=esc(ev.name)+" "+esc(ev.year);
+  var lines=[];
+  function line(a,w,status){
+    var source=w.src?esc(w.src):"";
+    if(w.url&&/^https:\/\//i.test(w.url))source='<a target="_blank" rel="noopener noreferrer" href="'+esc(w.url)+'">'+source+'</a>';
+    lines.push('<li><b>'+esc(a)+'</b> · '+esc([w.t,w.who].filter(Boolean).join(" — "))+' <small>'+status+(w.at?" · "+esc(hmLocal(w.at)):"")+(source?" · "+source:"")+'</small></li>');
+  }
+  (ev.conflicts||[]).forEach(function(a){lines.push("<li>"+esc(a)+" · Conflicting reports</li>")});
+  Object.keys(ev.reported||{}).forEach(function(a){line(a,ev.reported[a],"Reported · awaiting confirmation")});
+  Object.entries(ev.winners||{}).sort(function(a,b){return Date.parse(b[1].at)-Date.parse(a[1].at)}).forEach(function(pair){line(pair[0],pair[1],"Confirmed")});
+  var results=lines.length?'<ol class="live-results">'+lines.slice(0,withName?3:lines.length).join("")+'</ol>':"";
+  if(withName&&lines.length>3)results+='<details><summary>All results ('+lines.length+')</summary><ol class="live-results">'+lines.slice(3).join("")+'</ol></details>';
+  return '<div class="livebar'+(ev.state==="live"?" on":"")+'" role="status">'+head+(withName?" "+(link?'<a href="#festival-'+esc(ev.id)+'-'+esc(ev.year)+'">'+name+'</a>':name):"")+' <span>'+what+"</span></div>"+results;
 }
 function renderLiveList(){
   var L=(D.live&&D.live.events||[]).slice().sort(function(a,b){return(a.state==="live"?0:1)-(b.state==="live"?0:1)||a.start.localeCompare(b.start)});
@@ -513,6 +526,7 @@ function renderFestival(id){
   var e=festList().filter(function(x){return x.id===wantedId&&(!wantedYear||+x.year===wantedYear)})[0],box=$("festBox");
   if(!e){box.innerHTML='<p class="empty">'+(D.fest===null?"Loading…":"This festival is not in the line-ups.")+'</p><p><a href="#festivals">← Awards &amp; Festivals</a></p>';return}
   if(e.announcementOnly){
+    var announcementLive=liveFor(e);
     var stage=e.nominationStage==="shortlist"?"Shortlist":e.nominationStage==="longlist"?"Longlist":e.nominationStage==="winners"?"Winners":"Nominees";
     var rows=(e.cats||[]).map(function(c){
       var kind=c.stage==="shortlist"?"Shortlist":c.stage==="longlist"?"Longlist":c.stage==="winners"?"Winners":"Nominees";
@@ -524,7 +538,7 @@ function renderFestival(id){
       }).join("");
       return '<h2 class="fsec'+(c.cine?' cine':'')+'">'+esc(kind+" · "+c.a)+' <span>· '+esc(plural((c.n||[]).length,"entry","entries"))+'</span></h2><ul class="films">'+items+'</ul>';
     }).join("");
-    box.innerHTML='<div class="fhead"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#festivals">Awards &amp; Festivals</a></nav><h1>'+esc(e.edition||fShort(e))+'</h1><div class="meta"><span>'+esc(stage+" announced")+'</span><span>'+esc(fRange(e))+'</span>'+(e.country?'<span>'+esc(e.country)+'</span>':"")+'</div></div><div style="max-width:900px"><p class="na">'+esc(stage+" published "+(e.nominationAnnouncedAt||"")+(e.nominationStage==="winners"?".":". This is a pre-event announcement, not a result."))+'</p>'+rows+'</div>';
+    box.innerHTML=liveBanner(announcementLive)+'<div class="fhead"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#festivals">Awards &amp; Festivals</a></nav><h1>'+esc(e.edition||fShort(e))+'</h1><div class="meta"><span>'+esc(stage+" announced")+'</span><span>'+esc(fRange(e))+'</span>'+(e.country?'<span>'+esc(e.country)+'</span>':"")+'</div></div><div style="max-width:900px"><p class="na">'+esc(stage+" published "+(e.nominationAnnouncedAt||"")+(e.nominationStage==="winners"?".":". This is a pre-event announcement, not a result."))+'</p>'+rows+'</div>';
     return;
   }
   var grid=e.sections&&e.sections.length===1&&e.prize===e.sections[0]&&(e.films||[]).every(function(f){return(f.nom||[]).indexOf(e.prize)>-1});
@@ -532,7 +546,7 @@ function renderFestival(id){
   var tw0=topWinner(e),topF=tw0&&prizeRank(e,tw0.w)>0?tw0.f:null;
   // Live winners (official site, or a trade paper's winners list) mark nominees as soon as they are announced
   var ev=liveFor(e),LW=ev&&ev.winners||{};
-  function liveWin(catName,t){var w=LW[catName];return w&&norm(w.t)===norm(t)?w:null}
+  function liveWin(catName,t,who){var w=LW[catName];return w&&norm(w.t)===norm(t)&&(!w.who||norm(w.who)===norm(who||""))?w:null}
   function liveTag(w){return'<span class="wtag" title="Announced · '+esc(w.by==="official"?"official site":"reported by "+w.src)+(w.at?" · "+esc(hmLocal(w.at)):"")+'">Winner · live</span>'}
   if(!topF){var mw=LW[e.prize]||LW[secs[0]];if(mw)topF=films.filter(function(f){return norm(f.t)===norm(mw.t)})[0]||null}
   function filmLi(f){
@@ -562,7 +576,7 @@ function renderFestival(id){
     return Object.assign({},fi,{t:x.t,wp:x.wp||(fm&&fm.wp)||"",o:fm&&fm.o,dop:pick(fm&&fm.dop,fi.dop),dir:pick(fm&&fm.dir,fi.dir),g:pick(fm&&fm.g,fi.g),img:(fm&&fm.img)||fi.img||"",c:fm&&fm.c});
   }
   function nomLi(c,x){
-    var cine=!!c.cine,who=cine?cineWho(x):x.who,lw=!x.w&&liveWin(c.a,x.t);
+    var cine=!!c.cine,who=cine?cineWho(x):x.who,lw=!x.w&&liveWin(c.a,x.t,x.who);
     if(lw)x=Object.assign({},x,{w:1,live:lw});
     if(!x.t)return'<li class="film'+(x.w?" won":"")+'"><span class="pst none" aria-hidden="true"></span><div class="fb"><h3>'+esc(x.who||"")+(x.w?'<span class="wtag">Winner</span>':"")+"</h3></div></li>";
     var f=infoOf(identified(x,e,cine?who:""));
@@ -575,7 +589,7 @@ function renderFestival(id){
     return'<li class="film'+(x.w?" won":"")+'">'+posterHTML(f,trN2)+'<div class="fb"><h3>'+filmTitleLink(f,f.t,e.year)+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+(x.live?liveTag(x.live):x.w?'<span class="wtag">Winner</span>':"")+scriptChipHTML(f.t,f.im||f.imdb||"")+"</h3>"+genreHTML(f)+'<div class="cr">'+cr+"</div>"+filmFacts(f,f.t,e.year,tv)+"</div></li>";
   }
   function catHTML(c){
-    var isW=function(x){return x.w||!!liveWin(c.a,x.t)};
+    var isW=function(x){return x.w||!!liveWin(c.a,x.t,x.who)};
     var anyW=c.n.some(isW),winnerOnly=c.stage==="winner-only";
     var count=winnerOnly?"Winner":c.stage==="shortlist"?plural(c.n.length,"shortlisted title","shortlisted titles"):c.stage==="longlist"?plural(c.n.length,"longlisted title","longlisted titles"):plural(c.n.length,"nominee","nominees");
     var note=c.scope==="competition"?'<p class="pend">The jury selects this prize from the films in Competition; Cannes does not publish individual nominees for this award. The eligible films are listed in the Competition section above.</p>':winnerOnly?"":(anyW||e._st==="past"?"":'<p class="pend">Winner not announced yet.</p>');
