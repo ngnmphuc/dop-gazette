@@ -450,7 +450,7 @@ try {
     const vCap = await summarizeVideoItem(
       { id: "v1", t: "Lighting Breakdown", u: "https://www.youtube.com/watch?v=abcdefghijk", s: "ASC" },
       {
-        transcriptFetcher: async () => "We used an ARRI ALEXA Mini LF with Signature Primes and bounced a SkyPanel into unbleached muslin with heavy negative fill on set for every interior scene.",
+        transcriptFetcher: async () => "We used an ARRI ALEXA Mini LF with Signature Primes and bounced a SkyPanel into unbleached muslin with heavy negative fill on set for every interior scene. We dimmed the practicals behind the actor and flagged the window.",
         geminiFn: async () => ({ ok: true, data: sampleData }),
       },
     );
@@ -524,7 +524,7 @@ try {
     let n = 0; const limited = async (o) => { n++; if (n === 1) return { ok: true, data: { tldr: "A summary.", keyPoints: ["Soft key light through muslin on set.", "Negative fill on the shadow side.", "Shot wide open for skin."], gearMentioned: [] } }; const f = async () => ({ ok: false, status: 429, headers: new Headers({ "retry-after": "0.001" }), text: async () => "" }); return callGeminiJSON({ ...o, apiKey: "k", quiet: true, maxRetries: 0, fetchImpl: f }); };
     resetGeminiState(); const m = await runMediaSummarization({ root, dataDir: D, videoLimit: 5, podcastLimit: 0, geminiFn: limited, transcriptFetcher: async () => "We bounced a SkyPanel into muslin with heavy negative fill on set. ".repeat(6) });
     const kept = JSON.parse(fs.readFileSync(path.join(D, "media-summaries.json"), "utf8"));
-    ok(m.videosDone === 1 && Object.keys(kept.items).length === 1 && n <= 3, "media: the first summary is saved when the quota runs out, and the rest is left for the next run");
+    ok(m.videosDone === 1 && Object.keys(kept.items).length === 2 && kept.items.q1.keyPoints.length === 3 && kept.items.q2.hasTranscript && !kept.items.q2.keyPoints && n <= 3, "media: quota leaves the second transcript indexed and ready for a summary retry");
     // no web search, whatever is missing (28 Dec 2026)
     fs.writeFileSync(path.join(D, "feed", "latest.json"), "[]");
     fs.writeFileSync(path.join(D, "film-metadata.json"), JSON.stringify({ v: 2, films: Array.from({ length: 9 }, (_, i) => ({ t: "Film " + i, y: 2026 })) }));

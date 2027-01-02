@@ -25,7 +25,9 @@ function loadMediaSummaries(cb){
 }
 function mediaSummaryOf(x){
   if(!x||!MSUM.loaded)return null;
-  return MSUM.byId[x.id]||(x.u?MSUM.byUrl[String(x.u).trim()]:null)||null;
+  var s=MSUM.byId[x.id]||(x.u?MSUM.byUrl[String(x.u).trim()]:null);
+  if(!s||s.transcriptStatus==="needs_review"&&s.summarySource==="transcript")return null;
+  return s.keyPoints&&s.keyPoints.length||s.hasTranscript&&s.transcriptId&&s.transcriptStatus!=="needs_review"?s:null;
 }
 function formatTranscriptHTML(txt){
   if(!txt)return'<p class="mute">Transcript unavailable.</p>';
@@ -41,12 +43,13 @@ function formatTranscriptHTML(txt){
 }
 function mediaSummaryHTML(x){
   var s=mediaSummaryOf(x);
-  if(!s||!Array.isArray(s.keyPoints)||!s.keyPoints.length)return"";
-  var srcLabel=s.summarySource==="show_notes"?"Show Notes":s.summarySource==="description"?"Video Description":"Transcript";
+  if(!s)return"";
+  var tr=s.hasTranscript&&s.transcriptStatus!=="needs_review"&&s.transcriptId?'<details class="mtrans" data-mtrans-id="'+esc(s.transcriptId)+'"><summary class="mtrans-btn">Transcript</summary><div class="mtrans-body"><p class="mute">Loading transcript…</p></div></details>':"";
+  if(!Array.isArray(s.keyPoints)||!s.keyPoints.length)return tr;
+  var srcLabel=s.summarySource==="visual_analysis"?"Visual Analysis":s.summarySource==="show_notes"?"Show Notes":s.summarySource==="description"?"Video Description":"Transcript";
   var srcBadge='<span class="msum-src'+(srcLabel!=="Transcript"?" notes":"")+'">'+esc(srcLabel)+"</span>";
   var pts=s.keyPoints.slice(0,6).map(function(p){return"<li>"+esc(p)+"</li>"}).join("");
   var gear=Array.isArray(s.gearMentioned)&&s.gearMentioned.length?'<div class="msum-gear">'+s.gearMentioned.slice(0,10).map(function(g){return"<span>"+esc(g)+"</span>"}).join("")+"</div>":"";
-  var tr=s.hasTranscript&&s.transcriptId?'<details class="mtrans" data-mtrans-id="'+esc(s.transcriptId)+'"><summary class="mtrans-btn">Transcript</summary><div class="mtrans-body"><p class="mute">Loading transcript…</p></div></details>':"";
   return'<details class="msum"><summary class="msum-btn">Key Takeaways '+srcBadge+'</summary><div class="msum-body">'+(s.tldr?'<p class="msum-tldr">'+esc(s.tldr)+"</p>":"")+'<ul class="msum-pts">'+pts+"</ul>"+gear+tr+"</div></details>";
 }
 if(typeof document!=="undefined"){
@@ -429,7 +432,11 @@ function plShow(x){
   var su=safeUrl(x.u);$("plSrc").hidden=true;if(su&&su!==x.au)$("plSrc").href=su;else $("plSrc").removeAttribute("href");
   var vb=$("plVid");if(vb){vb.hidden=pl.engine!=="yt";vb.setAttribute("aria-pressed",String(pl.ytOpen))}
   var tb=$("plTake"),tp=$("plTakePanel"),ms=mediaSummaryOf(x);
-  if(tb){tb.hidden=!ms;tb.setAttribute("aria-pressed",String(pl.takeOpen&&!!ms))}
+  if(tb){
+    tb.hidden=!ms;
+    tb.textContent=ms&&!(ms.keyPoints&&ms.keyPoints.length)?"Transcript":"Takeaways";
+    if(tp)tp.setAttribute("aria-label",tb.textContent);
+    tb.setAttribute("aria-pressed",String(pl.takeOpen&&!!ms))}
   if(tp){
     if(ms&&pl.takeOpen){tp.innerHTML=mediaSummaryHTML(x).replace("<details class=\"msum\">","<details class=\"msum\" open>");tp.hidden=false}
     else{tp.hidden=true;tp.innerHTML="";pl.takeOpen=false}
