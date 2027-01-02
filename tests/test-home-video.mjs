@@ -395,7 +395,7 @@ try {
   fs.mkdirSync(path.join(tmp, "scripts"));
   fs.copyFileSync(path.join(ROOT, "scripts/fetch-home-video.mjs"), path.join(tmp, "scripts/fetch-home-video.mjs"));
   for (const dir of ["js", "scripts/lib"]) fs.symlinkSync(path.join(ROOT, dir), path.join(tmp, dir), "junction");
-  const show = { t: "The Pitt", im: "tt31938062", gates: ["acclaimed"], next: { s: 2, e: 4, d: today } };
+  const show = { t: "The Pitt", im: "tt31938062", gates: ["acclaimed"], seasons: [{n:2,s:today}], next: { s: 2, e: 4, d: today } };
   fs.writeFileSync(path.join(tmp, "data/tv.json"), JSON.stringify({ series: [show, {
     ...show, t: "Another Show", im: "tt1234567"
   }] }));
@@ -413,8 +413,8 @@ try {
   });
   const alerts = JSON.parse(fs.readFileSync(path.join(tmp, "data/home-video.json"), "utf8")).alerts;
   ok(tvRun.status === 0 && alerts.some(a => a.id === "tv_ep:tt31938062:s02e04" && a.sub.en && a.sub.vi)
-    && alerts.some(a => a.id === "sub_vi:tt31938062:s02e04"),
-    "TV build checks JSON subtitles for the exact episode and saves both alerts" + (tvRun.status ? tvRun.stderr : ""));
+    && !alerts.some(a => a.id === "sub_vi:tt31938062:s02e04"),
+    "TV build checks JSON subtitles for the exact episode and saves only the episode alert" + (tvRun.status ? tvRun.stderr : ""));
   ok(alerts.some(a => a.id === "tv_ep:tt1234567:s02e04" && !a.sub.vi)
     && !alerts.some(a => a.id === "sub_vi:tt1234567:s02e04"),
     "subtitle outage keeps the episode alert without claiming Vietnamese subtitles");
@@ -563,15 +563,24 @@ try {
     { k: "old classic|2025", t: "Old Classic", y: 2025, imdb: "tt9000099", cats: ["acclaimed"], vod: { date: "2025-12-01", type: "SVOD" }, tor: { ok: true, best: "1080p BluRay", tier: "bluray", leak: false }, sub: { en: true, vi: true } },
   ];
   const dAlerts = H.diffAlerts(prevSnap, nextFilms, nowDay, "2026-12-25T06:00:00Z");
+  const film = nextFilms[1], drop = dAlerts.find(a => a.type === "release");
+  const scope = H.releaseScope({vod:[{...film,date:nowDay}]}, [], nowDay);
+  ok(scope.includes(film) && !scope.includes({...film,imdb:"tt9999999"}) && !scope.includes(nextFilms[0])
+    && !scope.includes({...film, media:"tv"}) && scope.accepts(drop, nextFilms)
+    && !scope.accepts({...drop,imdb:"tt9999999"}, nextFilms), "Only current calendar films with matching identity qualify");
+  ok(!H.diffAlerts(prevSnap,[{...film,media:"tv"}],nowDay).length, "TV cannot generate movie alerts");
+  const replay = H.uniqueDrops([{...drop,id:"leak:old",type:"leak",sent:true}, {...drop,type:"sub_vi",id:"sub_vi:old"}],
+    [{...drop,imdb:"",at:"2026-12-25T07:00:00Z"}], "2026-12-25T08:00:00Z");
+  ok(replay.length === 1 && replay[0].sent, "Legacy subtitles removed and sent status survives leak to release and ID changes");
   const dTypes = dAlerts.map((a) => `${a.type}:${a.imdb}`);
   ok(
     dTypes.includes("leak:tt9000010")
       && !dTypes.includes("release:tt9000010")
       && dTypes.includes("release:tt9000011")
-      && dTypes.includes("sub_vi:tt9000011")
+      && !dTypes.includes("sub_vi:tt9000011")
       && !dTypes.includes("sub_en:tt9000011")
       && dTypes.includes("upgrade:tt9000012")
-      && dTypes.includes("sub_vi:tt9000012")
+      && !dTypes.includes("sub_vi:tt9000012")
       && !dTypes.some((x) => x.includes("tt9000013"))
       && !dTypes.some((x) => x.includes("tt9000014"))
       && !dTypes.some((x) => x.includes("tt9000015"))
@@ -589,10 +598,10 @@ try {
     { show: { t: "Junk Reality", y: 2026, im: "tt31938065", net: "Netflix", gates: [] }, season: 1, episode: 1, airDate: "2026-12-25", ok: true, best: "1080p WEB-DL", sub: { en: false, vi: true } },
   ], nowDay, "2026-12-25T06:00:00Z");
   ok(
-    tvAlerts.length === 2
+    tvAlerts.length === 1
       && tvAlerts.some((a) => a.type === "tv_ep" && a.ep === "S02E04" && a.imdb === "tt31938062")
-      && tvAlerts.some((a) => a.type === "sub_vi" && a.ep === "S02E04" && a.imdb === "tt31938062"),
-    "diffTvAlerts() emits 1080p+ TV EP & VI Sub alerts only for qualified shows within [-1d..+1d] of episode air date"
+      && !tvAlerts.some((a) => a.type === "sub_vi" && a.ep === "S02E04" && a.imdb === "tt31938062"),
+    "diffTvAlerts() emits 1080p+ TV EP alerts only for qualified shows within [-1d..+1d] of episode air date"
   );
 
   // mergeAlerts() deduplicates, expires >30d items, and caps at 50
@@ -613,13 +622,13 @@ try {
   );
 
   // Telegram message formatting & delivery (LEAK / NEW 1080p+ / TV EP / BLURAY / VI SUB; never EN SUB)
-  const msg = H.formatTelegramMessage(allNewAlerts);
+  const msg = H.formatTelegramMessage([...allNewAlerts, {type:"sub_vi", t:"legacy"}]);
   ok(
     msg.includes("[LEAK]") && msg.includes("[NEW 1080p+]") && msg.includes("[TV EP]") && msg.includes("The Pitt S02E04") && msg.includes("[BLURAY]")
-      && msg.includes("[VI SUB]") && !msg.includes("[EN SUB]")
+      && !msg.includes("[VI SUB]") && !msg.includes("[EN SUB]")
       && msg.includes("https://ngnmphuc.github.io/dop-gazette/#releases")
       && msg.length <= 3500,
-    "formatTelegramMessage() renders LEAK/NEW 1080p+/TV EP/BLURAY/VI SUB (never EN SUB) under 3500 chars"
+    "formatTelegramMessage() renders LEAK/NEW 1080p+/TV EP/BLURAY (no subtitle alerts) under 3500 chars"
   );
   const skipNoTok = await H.sendTelegramAlerts(allNewAlerts, async () => { throw new Error("should not call"); }, { token: "", chatId: "" });
   ok(skipNoTok.skipped && !skipNoTok.ok, "sendTelegramAlerts() skips cleanly when token or chatId is missing");
@@ -640,7 +649,7 @@ try {
       && tgPayload.body.chat_id === "999" && tgPayload.body.parse_mode === "HTML" && tgPayload.body.disable_web_page_preview === true
       && allNewAlerts.every((a) => a.sent === true)
       && skipAlreadySent.skipped,
-    "sendTelegramAlerts() sends one HTML message for curated film drops, TV episodes, and VI Sub, marks them sent, and skips on replay"
+    "sendTelegramAlerts() sends one HTML message for curated film drops, TV episodes, marks them sent, and skips on replay"
   );
 }
 

@@ -15,7 +15,7 @@ var TENTPOLE_STUDIO=/\b(warner|wb\b|universal|disney|buena vista|20th century|ma
 var ARTHOUSE_COMPANY=/\b(a24|neon|mubi|ifc films|janus films|sideshow|bleecker street|magnolia|oscilloscope|strand releasing|kino lorber|cohen media|curzon|altitude|picturehouse|studiocanal|pathe|gaumont|mk2|losange|wild bunch|haut et court|pyramide|arte|film4|bbc film|bfi|hanway|protagonist|match factory|goodfellas|charades|celluloid dreams|coproduction office|el deseo|lucky red|rai cinema|beta cinema|komplizen|zentropa|nordisk|cj enm|showbox|lotte|gaga|bitters end)\b/i;
 var ARTHOUSE_SERVICE=/\b(mubi|criterion channel|shudder|sundancenow|sundance now|ifc films unlimited|metrograph|ovid)\b/i;
 var AWARDS_BADGE=/\b(oscars?|academy|bafta|golden globes?|gotham|spirit|asc|bsc|cesar|césar|goya|critics choice|sag|dga|pga|wga|bifa|ida|cinema eye|awards?)\b/i;
-var ALERT_LABEL={leak:"LEAK",release:"NEW 1080p+",tv_ep:"TV EP",upgrade:"BLURAY",sub_vi:"VI SUB",sub_en:"EN SUB"};
+var ALERT_LABEL={leak:"LEAK",release:"NEW 1080p+",tv_ep:"TV EP",upgrade:"BLURAY"};
 var HV_SEEN_KEY="dg.relAlertsSeen";
 
 function cleanTitle(t){
@@ -212,7 +212,19 @@ function releaseFilters(prefix,query,options,selected,cleanOnly){
 }
 
 function alertsHTML(alerts,open){
-  var list=(alerts||[]).filter(function(a){return a&&a.t}).slice(0,20);
+  var seenDrops=new Set(),films=HV.data&&HV.data.films||[];
+  var list=(alerts||[]).filter(function(a){
+    if(!a||!a.t||!Object.hasOwn(ALERT_LABEL,a.type))return false;
+    if(a.type==="tv_ep"){
+      if(!a.ep||!a.imdb)return false;
+    }else if(a.media==="tv"||!films.some(function(f){
+      return f.media!=="tv"&&hasTor(f)&&(a.imdb?a.imdb===f.imdb:hvNorm(a.t)===hvNorm(f.t)&&+a.y===+f.y);
+    }))return false;
+    var key=[a.imdb||hvNorm(a.t)+"|"+a.y,a.ep||"",a.type==="upgrade"].join("|");
+    if(seenDrops.has(key))return false;
+    seenDrops.add(key);
+    return true;
+  }).slice(0,20);
   if(!list.length)return"";
   var seen=getAlertsSeen();
   var isNew=function(a){var ms=Date.parse(a.at||"")||0;return ms>seen};

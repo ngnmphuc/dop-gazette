@@ -39,7 +39,7 @@ import {
   verifyFilm,
   diffAlerts,
   diffTvAlerts,
-  mergeAlerts,
+  uniqueDrops, releaseScope,
   sendTelegramAlerts,
   fetchEztvTorrents,
   is1080pPlus,
@@ -230,6 +230,8 @@ const sharedStats = applySharedMetadata(films, sharedMeta, wl);
 films = sortFilms(films, today);
 
 // 1b. JustWatch streaming/digital availability check + US New & Upcoming discovery (Movies & Prestige TV Series)
+const tvSeries = read("data/tv.json", null)?.series || [];
+const scope = releaseScope(releases, tvSeries, today);
 const runVerify = process.env.HV_VERIFY === "1" || (!process.env.HV_ROOT && process.env.HV_SKIP_VERIFY !== "1");
 const runJustWatch = process.env.HV_JUSTWATCH === "1" || (runVerify && process.env.HV_SKIP_JUSTWATCH !== "1");
 let jwStats = { checked: 0, found: 0, promoted: 0, discoveredMovies: 0, discoveredSeries: 0 };
@@ -283,10 +285,9 @@ if (runJustWatch) {
 
   // Also include followed TV Series from data/tv.json (with a 2026+ season) so #releases-tv gets auto-verified torrents & EN/VI subs
   {
-    const tvData = read("data/tv.json", { series: [] });
     const byImdb = new Map(films.filter((f) => f.imdb).map((f) => [String(f.imdb).toLowerCase(), f]));
     const byKey = new Map(films.map((f) => [f.k, f]));
-    for (const s of tvData.series || []) {
+    for (const s of tvSeries) {
       if (!s || !s.t) continue;
       const latest = (s.seasons || []).filter((x) => x && x.s).slice(-1)[0];
       const y = Number(String((latest && latest.s) || "").slice(0, 4)) || Number(s.y) || 0;
@@ -385,6 +386,7 @@ if (runVerify) {
   const subdlKey = process.env.SUBDL_API_KEY || "";
   const wyzieKey = process.env.WYZIE_API_KEY || "";
   const dueVerify = films
+    .filter(scope.includes)
     .filter((f) => isDueVerify(f, today, forceVerify))
     .sort((a, b) => verifyPriority(a, today) - verifyPriority(b, today))
     .slice(0, maxVerify);
@@ -526,13 +528,11 @@ if (prev && Array.isArray(prev.films) && prev.films.length >= 10 && (films.lengt
 }
 
 const nowIso = new Date().toISOString();
-const newFilmAlerts = diffAlerts(prev, films, today, nowIso);
+const newFilmAlerts = diffAlerts(prev, films.filter(scope.includes), today, nowIso);
 
-// TV Series new-episode alerts: only Anticipated / Acclaimed / Awards / Watchlist DoP series within [-1d, +1d] of episode air date, 1080p+ clean + VI Sub
+// TV Series new-episode alerts: only Anticipated / Acclaimed / Awards / Watchlist DoP series within [-1d, +1d] of episode air date, 1080p+ clean
 const tvChecks = [];
 if (!process.env.HV_ROOT && !diagImdb) {
-  const tvData = read("data/tv.json", { series: [] });
-  const tvSeries = Array.isArray(tvData && tvData.series) ? tvData.series : [];
   for (const s of tvSeries) {
     if (!s || !s.im || !isTvAlertQualified(s)) continue;
     const epCandidates = [];
@@ -546,11 +546,10 @@ if (!process.env.HV_ROOT && !diagImdb) {
     }
     for (const ep of epCandidates) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(ep.airDate)) continue;
-      if (!isTvSeasonAired(ep.airDate, today)) continue;
+      if (!scope.season(s, ep.season) || !isTvSeasonAired(ep.airDate, today)) continue;
       if (Math.abs(dayDiff(today, ep.airDate)) > 1) continue;
       const hits = await fetchEztvTorrents(s.im, fetchJSON, { showTitle: s.t, season: ep.season }).catch(() => []);
       const epHit = hits.find((h) => h.episode === ep.episode && is1080pPlus(h.quality))
-        || hits.find((h) => h.complete && is1080pPlus(h.quality))
         || null;
       if (epHit) {
         // A movie or series-wide subtitle result cannot confirm this specific episode.
@@ -571,13 +570,14 @@ if (!process.env.HV_ROOT && !diagImdb) {
 }
 const newTvAlerts = diffTvAlerts((prev && prev.alerts) || [], tvChecks, today, nowIso);
 const newAlerts = [...newFilmAlerts, ...newTvAlerts];
-const alerts = mergeAlerts((prev && prev.alerts) || [], newAlerts, nowIso).filter((a) => !hidden.has(a.imdb || a.t + "|" + a.y));
+const allowed = a => a && !hidden.has(a.imdb || a.t + "|" + a.y) && scope.accepts(a, films);
+const alerts = uniqueDrops((prev?.alerts || []).filter(allowed), newAlerts.filter(allowed), nowIso);
 const isDryRun = String(process.env.HV_DRY_RUN || "").toLowerCase() === "true" || process.env.HV_DRY_RUN === "1";
 const tgToken = process.env.TG_BOT_TOKEN || "";
 const tgChatId = process.env.TG_CHAT_ID || "";
 let tgInfo = "skipped";
 if (!process.env.HV_ROOT && !diagImdb && !isDryRun && tgToken && tgChatId) {
-  const tgRes = await sendTelegramAlerts(alerts, fetch, { token: tgToken, chatId: tgChatId });
+  const tgRes = await sendTelegramAlerts(alerts.filter(a => newAlerts.includes(a)), fetch, { token: tgToken, chatId: tgChatId });
   if (tgRes.ok) {
     tgInfo = `sent=${tgRes.count}`;
   } else if (!tgRes.skipped) {

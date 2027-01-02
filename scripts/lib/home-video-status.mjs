@@ -2128,9 +2128,9 @@ export async function verifyFilm(film, fetchJSON, { today, nowIso = "", osKey = 
   return film;
 }
 
-const ALERT_ORDER = { leak: 0, release: 1, tv_ep: 2, upgrade: 3, sub_vi: 4 };
-const ALERT_TAG = { leak: "LEAK", release: "NEW 1080p+", tv_ep: "TV EP", upgrade: "BLURAY", sub_vi: "VI SUB" };
-const TELEGRAM_ALERT_TYPES = new Set(["leak", "release", "upgrade", "tv_ep", "sub_vi"]);
+const ALERT_ORDER = { leak: 0, release: 1, tv_ep: 2, upgrade: 3 };
+const ALERT_TAG = { leak: "LEAK", release: "NEW 1080p+", tv_ep: "TV EP", upgrade: "BLURAY" };
+const TELEGRAM_ALERT_TYPES = new Set(["leak", "release", "upgrade", "tv_ep"]);
 const FILM_ALERT_CATS = new Set(["acclaimed", "arthouse", "awards", "festival", "watchlist_dop"]);
 const TV_ALERT_GATES = new Set(["anticipated", "most_watched", "acclaimed", "awards", "watchlist_dop"]);
 const QUALITY_1080P_PLUS_RE = /\b(?:2160p|4k|uhd|1080p|remux)\b/i;
@@ -2153,7 +2153,53 @@ export const isTvAlertQualified = (s) => {
   return false;
 };
 
-/** Detect new 2026+ curated Feature Film drop / upgrade / VI Sub events (1080p+ clean, before VOD / VOD day / <= 2d after VOD) */
+// Anchor searches to the published calendars. Discovery alone cannot authorize a notification.
+export function releaseScope(releases, series, today) {
+  const rows = [...releases.thr || [], ...releases.vod || [], ...releases.disc || []]
+    .filter(r => r?.media !== "tv" && r?.date && dayDiff(today, r.date) <= 365);
+  const id = r => String(r.imdb || r.im || "").toLowerCase();
+  const shows = new Map(series.filter(s => s?.im).map(s => [id(s), s]));
+  const season = (s, n) => {
+    const cur = (s?.seasons || []).filter(x => x.s && x.s <= today).at(-1);
+    if (!cur || +cur.n !== +n) return false;
+    const span = cur.e ? 0 : Math.max(1, cur.ep || 10) * 7;
+    return dayDiff(today, cur.e || cur.s) <= 120 + span;
+  };
+  function includes(f) {
+    if (f.media === "tv") return season(shows.get(id(f)), String(f.season || "").replace(/^S/i, ""));
+    if (shows.has(id(f)) || !f.t || !f.y) return false;
+    const matches = rows.filter(r => keyOf(r.t, r.y) === keyOf(f.t, f.y));
+    if (id(f) && rows.some(r => id(r) === id(f))) return true;
+    return matches.length > 0 && matches.every(r => !id(r) || !id(f))
+      && new Set(matches.map(id).filter(Boolean)).size <= 1;
+  }
+  function accepts(a, films) {
+    if (a.type === "tv_ep") {
+      const s = shows.get(id(a));
+      const ep = /^S(\d+)E(\d+)$/i.exec(a.ep || "");
+      return !!(ep && +ep[2] && s && isTvAlertQualified(s) && season(s, ep[1]) && norm(s.t) === norm(a.t));
+    }
+    return ["release", "leak", "upgrade"].includes(a.type) && a.media !== "tv" &&
+      films.some(f => f.media !== "tv" && isFilmAlertQualified(f) && f.tor?.ok && is1080pPlus(f.tor.best)
+        && (id(a) ? id(a) === id(f) : keyOf(a.t,a.y) === keyOf(f.t,f.y)) && includes(f));
+  }
+  return { includes, season, accepts };
+}
+
+// A leak and its digital release are one drop. Keep a real disc upgrade and distinct episodes.
+export function uniqueDrops(previous, fresh, nowIso) {
+  const kept = [];
+  for (const a of mergeAlerts(previous, fresh, nowIso, { maxItems: Infinity })) {
+    const match = kept.find(b => (a.ep || "") === (b.ep || "") &&
+      (a.type === "upgrade") === (b.type === "upgrade") &&
+      (a.imdb && b.imdb ? a.imdb.toLowerCase() === b.imdb.toLowerCase() : keyOf(a.t,a.y) === keyOf(b.t,b.y)));
+    if (!match) kept.push(a);
+    else if (a.sent || previous.includes(a)) match.sent = true;
+  }
+  return kept.slice(0, ALERT_MAX_ITEMS);
+}
+
+/** Detect new 2026+ curated Feature Film drop / upgrade events (1080p+ clean, before VOD / VOD day / <= 2d after VOD) */
 export function diffAlerts(prev, films, today, nowIso = new Date().toISOString()) {
   if (!prev || !Array.isArray(prev.films) || !Array.isArray(films)) return [];
   const prevByKey = new Map();
@@ -2169,7 +2215,7 @@ export function diffAlerts(prev, films, today, nowIso = new Date().toISOString()
   for (const f of films) {
     if (!f || !(Number(f.y) >= MIN_YEAR)) continue;
     // Strict curated filter gate: only Acclaimed, Arthouse, Awards, Festival, Watchlist DoP (never unfiltered/junk/Box Office-only)
-    if (!isFilmAlertQualified(f)) continue;
+    if (f.media === "tv" || !isFilmAlertQualified(f)) continue;
     const earliestTh = earliestTheatricalDate(f);
     const isPreTheatrical = !hasVodDate(f) && !(f.disc && f.disc.date) && Boolean(earliestTh && today < earliestTh);
     if (!hasVodDate(f) && !isPreTheatrical) continue;
@@ -2186,15 +2232,8 @@ export function diffAlerts(prev, films, today, nowIso = new Date().toISOString()
     const curLeak = Boolean(curTorOk && plausibleLeak && (typeof f.tor.leak === "boolean" ? f.tor.leak : isFilmLeak(f, today)));
     const prevTier = String((p && p.tor && p.tor.tier) || "").toLowerCase();
     const curTier = String((f.tor && f.tor.tier) || "").toLowerCase();
-    const prevSubVi = Boolean(p && p.sub && p.sub.vi);
     const curSubVi = Boolean(f.sub && f.sub.vi);
     const curSubEn = Boolean(f.sub && f.sub.en);
-    const hasDueHomeRel = Boolean(
-      (f.pvod && f.pvod <= today)
-      || (f.vod && f.vod.date && f.vod.date <= today)
-      || (f.disc && f.disc.date && f.disc.date <= today)
-    );
-    const subEligible = curTorOk || hasDueHomeRel;
     const keyPart = String(f.imdb || f.k || `${norm(f.t)}|${f.y}`).toLowerCase();
     const platform = (f.vod && f.vod.on) || (f.disc && f.disc.studio) || "";
 
@@ -2222,14 +2261,12 @@ export function diffAlerts(prev, films, today, nowIso = new Date().toISOString()
       else if (!prevTorOk && curTorOk && (!vodDate || vodDate <= today)) push("release");
       if (prevTorOk && curTorOk && prevTier !== "bluray" && curTier === "bluray") push("upgrade");
     }
-    // Vietnamese subtitles alert for any qualified film that has a clean release or due VOD
-    if (subEligible && !prevSubVi && curSubVi) push("sub_vi");
   }
 
   return out.sort((a, b) => (ALERT_ORDER[a.type] ?? 9) - (ALERT_ORDER[b.type] ?? 9) || a.t.localeCompare(b.t));
 }
 
-/** Detect new TV Series episode drops (clean 1080p+, within [-1d, +1d] of episode air date, Anticipated/Acclaimed/Awards/Watchlist DoP) and VI Sub */
+/** Detect new TV Series episode drops (clean 1080p+, within [-1d, +1d] of episode air date, Anticipated/Acclaimed/Awards/Watchlist DoP) */
 export function diffTvAlerts(prevAlerts, tvChecks, today, nowIso = new Date().toISOString()) {
   if (!Array.isArray(tvChecks) || !tvChecks.length) return [];
   const seenIds = new Set((prevAlerts || []).map((a) => a && a.id).filter(Boolean));
@@ -2271,26 +2308,6 @@ export function diffTvAlerts(prevAlerts, tvChecks, today, nowIso = new Date().to
         });
       }
     }
-    if (item.sub && item.sub.vi) {
-      const id = `sub_vi:${keyPart}`;
-      if (!seenIds.has(id)) {
-        seenIds.add(id);
-        out.push({
-          id,
-          at: nowIso,
-          type: "sub_vi",
-          media: "tv",
-          t: s.t,
-          ep: epCode,
-          y: Number(String(airDate).slice(0, 4)) || Number(s.y) || 0,
-          imdb,
-          best,
-          sub: { en: Boolean(item.sub.en), vi: true },
-          on: s.net || "",
-          sent: false,
-        });
-      }
-    }
   }
   return out.sort((a, b) => (ALERT_ORDER[a.type] ?? 9) - (ALERT_ORDER[b.type] ?? 9) || a.t.localeCompare(b.t));
 }
@@ -2301,9 +2318,9 @@ export function mergeAlerts(prevAlerts, newAlerts, nowIso = new Date().toISOStri
   const minMs = nowMs - maxDays * 864e5;
   const byId = new Map();
   for (const a of [...(newAlerts || []), ...(prevAlerts || [])]) {
-    if (!a || !a.id || byId.has(a.id)) continue;
+    if (!a || !TELEGRAM_ALERT_TYPES.has(a.type) || !a.id || byId.has(a.id)) continue;
     const ms = Date.parse(a.at || "");
-    if (Number.isFinite(ms) && ms < minMs) continue;
+    if (!Number.isFinite(ms) || ms < minMs || ms > nowMs) continue;
     byId.set(a.id, a);
   }
   return [...byId.values()]
@@ -2343,7 +2360,7 @@ export function formatTelegramMessage(alerts, { siteUrl = "https://ngnmphuc.gith
   return header + lines.join("\n") + footer;
 }
 
-/** Send unsent curated drop / TV episode / VI Sub alerts via Telegram Bot API using plain fetch(); never throws and marks alerts sent on success */
+/** Send unsent curated drop / TV episode alerts via Telegram Bot API using plain fetch(); never throws and marks alerts sent on success */
 export async function sendTelegramAlerts(alerts, fetchFn = globalThis.fetch, { token = "", chatId = "", siteUrl = "https://ngnmphuc.github.io/dop-gazette/#releases" } = {}) {
   const unsent = (alerts || []).filter((a) => a && !a.sent && TELEGRAM_ALERT_TYPES.has(a.type));
   if (!token || !chatId || !unsent.length || typeof fetchFn !== "function") {
