@@ -1494,58 +1494,6 @@ export async function resolveImdbId(film, fetchJSON) {
   return "";
 }
 
-// Normalize public Atom entries to the same minimal fields as Reddit JSON.
-export function sceneAtom(xml) {
-  if (typeof xml !== "string" || !/<feed\b/i.test(xml)) return null;
-  const children = [];
-  for (const [, entry] of xml.matchAll(/<entry\b[^>]*>([\s\S]*?)<\/entry>/gi)) {
-    const title = entry.match(/<title\b[^>]*>([^<]+)<\/title>/i)?.[1];
-    const published = entry.match(/<published>([^<]+)<\/published>/i)?.[1] ||
-      entry.match(/<updated>([^<]+)<\/updated>/i)?.[1];
-    if (title && Number.isFinite(Date.parse(published))) {
-      children.push({ data: { title: decodeEntities(title.trim()), created_utc: Date.parse(published) / 1000 } });
-    }
-    if (children.length >= 100) break;
-  }
-  return children.length ? { data: { children } } : null;
-}
-
-// The public listing also exposes titles and timestamps on individual post elements.
-export function sceneListing(html) {
-  if (typeof html !== "string") return null;
-  const children = [];
-  for (const [tag] of html.matchAll(/<shreddit-post\b[^>]*>/gi)) {
-    const title = tag.match(/\spost-title="([^"]+)"/i)?.[1];
-    const created = tag.match(/\screated-timestamp="([^"]+)"/i)?.[1];
-    if (!/\s(?:subreddit-prefixed-name="r\/SceneReleases"|permalink="\/r\/SceneReleases\/comments\/)/i.test(tag)) continue;
-    if (title && Number.isFinite(Date.parse(created))) {
-      children.push({ data: { title: decodeEntities(title.trim()), created_utc: Date.parse(created) / 1000 } });
-    }
-    if (children.length >= 100) break;
-  }
-  return children.length ? { data: { children } } : null;
-}
-
-// Reddit is a discovery signal only. Never trust a post as a tracker hit.
-export function sceneSignals(feed, films, nowMs = Date.now()) {
-  const signals = new Set();
-  const posts = feed?.data?.children;
-  if (!Array.isArray(posts)) return signals;
-  for (const row of posts.slice(0, 100)) {
-    const post = row?.data;
-    const ts = Number(post?.created_utc) * 1000;
-    if (!Number.isFinite(ts) || ts > nowMs || nowMs - ts > 7 * 864e5 ||
-        typeof post.title !== "string" || post.title.length > 300 || post.link_flair_text === "TV") continue;
-    const name = norm(cleanReleasePrefix(post.title));
-    for (const f of films) {
-      if (f.media === "tv" || f.tor?.ok || !f.y || ts <= (Date.parse(f.verTs) || 0)) continue;
-      const title = [f.t, f.ot].find(t => t && name.startsWith(norm(cleanFilmTitle(t)) + " " + f.y + " "));
-      if (title && evalReleaseQuality(post.title, title)) signals.add(f);
-    }
-  }
-  return signals;
-}
-
 /** True during theatrical tracking or when any home release date (PVOD, VOD, or Disc) falls within [today - 7d, today + 2d] */
 export function isInHotWindow(f, today) {
   if (!f || !today) return false;

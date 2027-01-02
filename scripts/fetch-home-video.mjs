@@ -30,9 +30,6 @@ import {
   computeSvodExcl,
   isInHotWindow,
   verifyPriority,
-  sceneSignals,
-  sceneAtom,
-  sceneListing,
   isDueVerify,
   isFilmLeak,
   isCfOrBlockHtml,
@@ -397,27 +394,10 @@ if (runVerify) {
   const subdlKey = process.env.SUBDL_API_KEY || "";
   const wyzieKey = process.env.WYZIE_API_KEY || "";
   const candidates = films.filter(scope.includes);
-  let feed = process.env.HV_ROOT ? null : await fetchJSON("https://www.reddit.com/r/SceneReleases/new.json?limit=100&raw_json=1");
-  let source = "json";
-  if (!process.env.HV_ROOT && !Array.isArray(feed?.data?.children)) {
-    const rss = await fetchText("https://www.reddit.com/r/SceneReleases/new/.rss?limit=100");
-    source = "atom";
-    feed = rss.ok ? sceneAtom(rss.text) : null;
-    if (!feed) console.log("SceneReleases Atom unavailable", rss.status);
-  }
-  if (!process.env.HV_ROOT && !feed) {
-    const page = await fetchText("https://www.reddit.com/r/SceneReleases/new/");
-    source = "listing";
-    feed = page.ok ? sceneListing(page.text) : null;
-    if (!feed) console.log("SceneReleases listing unavailable", page.status);
-  }
-  const signals = sceneSignals(feed, candidates);
-  verifyStats.sceneReleases = { source, ok: Array.isArray(feed?.data?.children), matched: signals.size };
-  console.log("SceneReleases", verifyStats.sceneReleases);
-  const priority = f => signals.has(f) ? -1 : verifyPriority(f, today);
-  const dueVerify = candidates
-    .filter((f) => signals.has(f) || isDueVerify(f, today, forceVerify))
-    .sort((a, b) => priority(a) - priority(b))
+  const dueVerify = films
+    .filter(scope.includes)
+    .filter((f) => isDueVerify(f, today, forceVerify))
+    .sort((a, b) => verifyPriority(a, today) - verifyPriority(b, today))
     .slice(0, maxVerify);
 
   let idx = 0;
