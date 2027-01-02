@@ -1,0 +1,46 @@
+{
+ "v": 2,
+ "updatedAt": "2027-01-02T12:03:49.361Z",
+ "live": true,
+ "events": [
+  {
+   "id": "nsfc",
+   "name": "National Society of Film Critics Awards",
+   "year": 2027,
+   "start": "2027-01-02",
+   "end": "2027-01-02",
+   "official": "https://nationalsocietyoffilmcritics.com",
+   "state": "live",
+   "trusted": false,
+   "winners": {},
+   "sources": [
+    {
+     "u": "https://nationalsocietyoffilmcritics.com/",
+     "kind": "official",
+     "ok": false
+    },
+    {
+     "u": "https://public-api.wordpress.com/rest/v1.1/sites/nationalsocietyoffilmcritics.com/posts/",
+     "kind": "official",
+     "ok": false
+    }
+   ],
+   "note": "source unavailable",
+   "reported": {},
+   "conflicts": []
+  },
+  {
+   "id": "critics-choice",
+   "name": "Critics Choice Awards",
+   "year": 2027,
+   "start": "2027-01-03",
+   "end": "2027-01-03",
+   "official": "https://www.criticschoice.com",
+   "state": "soon",
+   "trusted": true,
+   "winners": {},
+   "sources": [],
+   "startsAt": "2027-01-04T00:00:00.000Z"
+  }
+ ]
+}
