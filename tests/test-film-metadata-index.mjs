@@ -156,5 +156,18 @@ assert.deepEqual(credits.find(f=>f.im==="tt31450459").dir,["Alejandro González 
 assert.deepEqual(credits.find(f=>f.im==="tt37304295").dir,["Paweł Pawlikowski"]);
 assert.deepEqual(credits.find(f=>f.im==="tt0000002").dir,["Alex J. Smith","Other Director","Alex Jane Smith","Alex John Smith"]);
 
+fs.mkdirSync(path.join(root,"config"),{recursive:true});
+fs.writeFileSync(path.join(root,"config/camera-lens-curated.json"),JSON.stringify({series:[
+ {im:"tt8888001",t:"Example",camera:["Alexa 35"],lens:["Optimo"],source:"https://example.org/series"},
+ {im:"tt8888002",t:"Film",camera:["Wrong"],source:"https://example.org/film"}
+]}));
+put("home-video.json",{films:[{t:"Example",media:"tv",imdb:"tt8888001",camera:["Season camera"]},{t:"Film",imdb:"tt8888002"}]});
+const seriesRun=spawnSync(process.execPath,[script],{cwd:root,encoding:"utf8"});
+assert.equal(seriesRun.status,0,seriesRun.stderr);
+const byId=id=>JSON.parse(fs.readFileSync(path.join(root,"data/film-metadata.json"),"utf8")).films.find(x=>x.im===id);
+assert.deepEqual(byId("tt8888001").camera,["Season camera"]);
+assert.deepEqual(byId("tt8888001").lens,["Optimo"]);
+assert.equal(byId("tt8888001").gearFields.lens.seriesId,"tt8888001");
+assert.deepEqual(byId("tt8888002").camera,[]);
 fs.rmSync(root,{recursive:true,force:true});
 console.log("Shared film metadata index: identity resolution, source merging, camera/lens enrichment and separation passed");

@@ -67,9 +67,7 @@ jobs:
           HV_DIAG_IMDB: ${{ inputs.diag_imdb }}
         run: |
           set +e; node scripts/fetch-home-video.mjs | tee hv.log; rc=${PIPESTATUS[0]}; set -e
-          if [ "$rc" -eq 0 ] && [ -z "$HV_DIAG_IMDB" ]; then
-            node scripts/build-film-metadata.mjs
-          fi
+          # Only gather has every source needed to rebuild the shared metadata index.
           { echo "### Home video"; echo '```'; cat hv.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit $rc
       - uses: actions/upload-artifact@v4
@@ -78,7 +76,6 @@ jobs:
           name: home-video
           path: |
             data/home-video*.json
-            data/film-metadata.json
           if-no-files-found: error
           retention-days: 3
 
@@ -109,7 +106,7 @@ jobs:
       - name: Save to the data branch
         id: save
         run: |
-          FILES="data/home-video.json data/film-metadata.json"
+          FILES="data/home-video.json"
           [ -f data/home-video-cache.json ] && FILES="$FILES data/home-video-cache.json"
           set -o pipefail; bash scripts/save-data-files.sh home-video $FILES | tee save.log
       - name: Publish (a full gather run, unless one is already queued)

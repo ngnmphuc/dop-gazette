@@ -129,7 +129,17 @@ for(const [imdb,entry] of Object.entries(cameraLensItems)){
 // Cameras and lenses read by hand from the trade press (config/camera-lens-curated.json, each with its page): only the
 // fields still empty, for the one film of that title shot by that cinematographer.
 const noInit=v=>norm(String(v||"").replace(/(?<= )\p{L}\. /gu,""));
-for(const c of read("config/camera-lens-curated.json",{films:[]}).films||[]){
+const curatedGear=read("config/camera-lens-curated.json",{});
+for(const c of curatedGear.series||[]){
+ const x=byImdb.get(c.im);
+ if(!x||(x.media!=="tv"&&!isSeriesRecord(x))||!/^https:\/\//.test(c.source||"")||
+   ![x.t,...x.titles].some(t=>norm(String(t).replace(/\s*\([^)]*series\)$/i,""))===norm(c.t)))continue;
+ for(const k of ["camera","lens"])if(!x[k]?.length&&c[k]?.length){
+  x[k]=c[k].slice();
+  x.gearFields={...x.gearFields,[k]:{name:new URL(c.source).hostname,url:c.source,at:c.checkedAt,seriesId:c.im}};
+ }
+}
+for(const c of curatedGear.films||[]){
  if(!c||!c.t||!c.dop||!/^https:\/\//.test(c.source||""))continue;
  const hits=records.filter(x=>[x.t,...(x.titles||[])].some(t=>norm(normalizedFilmIdentity({t}).title)===norm(c.t))&&(x.dop||[]).some(n=>noInit(n)===noInit(c.dop))&&!isSeriesRecord(x));
  if(hits.length!==1)continue;

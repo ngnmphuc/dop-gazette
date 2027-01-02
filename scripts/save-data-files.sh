@@ -15,6 +15,8 @@ git config user.name >/dev/null || git config user.name "github-actions[bot]"
 git config user.email >/dev/null || git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 declare -a ADD=()
 for f in "$@"; do
+  # Older Home Video artifacts can contain an index built without the camera/lens archive.
+  if [ "$TAG" = home-video ] && [ "$f" = data/film-metadata.json ]; then continue; fi
   if [ "$f" = data/media-transcripts ] && [ -d "$f" ]; then
     for file in "$f"/*.json; do
       [ -f "$file" ] && [ ! -L "$file" ] || continue

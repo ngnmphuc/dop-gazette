@@ -312,6 +312,74 @@
    ],
    "source": "https://ymcinema.com/2026/01/29/cameras-behind-sundance-2026-documentaries/",
    "checkedAt": "2027-01-02"
+  },
+  {
+   "t": "Rosebush Pruning",
+   "dop": "Hélène Louvart",
+   "camera": [
+    "ARRI Alexa 35"
+   ],
+   "lens": [
+    "Moviecam T2"
+   ],
+   "source": "https://www.afcinema.com/Rosebush-Pruning.html",
+   "checkedAt": "2027-01-02"
+  },
+  {
+   "t": "The Incomer",
+   "dop": "Patrick Golan",
+   "camera": [
+    "Sony Venice 2"
+   ],
+   "lens": [
+    "Zeiss Super Speed",
+    "Zeiss Standard Speed",
+    "IronGlass Amber",
+    "Kinoptic 9.8mm"
+   ],
+   "source": "https://progressive.camera/the-incomer",
+   "checkedAt": "2027-01-02"
+  },
+  {
+   "t": "Leviticus",
+   "dop": "Tyson Perkins",
+   "camera": [
+    "ARRI Alexa 35"
+   ],
+   "lens": [
+    "Panavision C-Series"
+   ],
+   "source": "https://peopleofpost.com/cinematography/tyson-perkins-leviticus-cinematography/",
+   "checkedAt": "2027-01-02"
+  }
+ ],
+ "series": [
+  {
+   "t": "Half Man",
+   "im": "tt32767294",
+   "camera": [
+    "ARRI Alexa 35"
+   ],
+   "lens": [
+    "Angénieux Optimo 28–76mm",
+    "Angénieux Optimo 45–120mm",
+    "Angénieux Optimo 24–290mm",
+    "Angénieux 25–250mm"
+   ],
+   "source": "https://progressive.camera/half-man-shot-on-arri-alexa-35-and-angenieux-zooms",
+   "checkedAt": "2027-01-02"
+  },
+  {
+   "t": "A Thousand Blows",
+   "im": "tt21874900",
+   "camera": [
+    "ARRI Alexa 35"
+   ],
+   "lens": [
+    "Tribe7 Blackwing7"
+   ],
+   "source": "https://www.ilariafulvio.co.uk/narrative",
+   "checkedAt": "2027-01-02"
   }
  ]
 }

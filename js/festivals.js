@@ -153,11 +153,14 @@ function filmInfoIndex(all){
 }
 function filmInfoFor(f){
   if(f&&f.tvs){
-    // Use series specs only on an exact IMDb technical page. Never assign a series kit to a season.
+    // Require an exact series ID and a source for technical data. Never assign a series kit to a season.
     var id=f.tvs.im, series=id&&filmMetadataFor({im:id});
-    if(!series||series.im!==id||series.kitUrl!=="https://www.imdb.com/title/"+id+"/technical/")return f;
+    if(!id||!series||series.im!==id)return f;
+    var imdbSpecs=series.kitUrl==="https://www.imdb.com/title/"+id+"/technical/";
     var result=Object.assign({},f),labels=[];
     ["camera","lens","negative","aspectRatio"].forEach(function(k){
+      var field=series.gearFields&&series.gearFields[k];
+      if(!imdbSpecs&&!(field&&field.seriesId===id&&field.url))return;
       if(f[k]&&f[k].length||!Array.isArray(series[k])||!series[k].length)return;
       if((k==="camera"||k==="lens")&&f.kit&&f.kit.length)return;
       result[k]=series[k];
