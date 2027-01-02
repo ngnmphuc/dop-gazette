@@ -84,8 +84,8 @@ function mergeRecord(x,h,kind){
   var t=cleanTitle(x.t||hv.t||"");
   // When To Stream and JustWatch: the earlier of the two days
   var jwd=kind==="vod"&&hv.vod&&hv.vod.src==="justwatch"&&hv.vod.date||"";
-  var date=jwd&&(!x.date||jwd<x.date)?jwd:x.date||(kind==="disc"?(hv.disc&&hv.disc.date):(hv.pvod||(hv.vod&&hv.vod.date)))||"";
-  var vod=hv.vod||(kind==="vod"?{date:date,type:x.type||"",on:x.on||""}:null);
+  var date=kind==="thr"?(x.date||hv.th||""):jwd&&(!x.date||jwd<x.date)?jwd:x.date||(kind==="disc"?(hv.disc&&hv.disc.date):(hv.pvod||(hv.vod&&hv.vod.date)))||"";
+  var vod=hv.vod||(kind==="vod"&&date?{date:date,type:x.type||"",on:x.on||""}:null);
   var disc=hv.disc||(kind==="disc"?{date:date,fmt:x.fmt||[],ed:x.ed||[],studio:x.studio||""}:null);
   return{
     _k:kind,
@@ -130,7 +130,7 @@ function mergeRecord(x,h,kind){
   };
 }
 function hvAsRecord(h,kind){
-  var date=kind==="disc"?(h.disc&&h.disc.date)||"":(h.pvod||(h.vod&&h.vod.date)||"");
+  var date=kind==="thr"?h.th||"":kind==="disc"?(h.disc&&h.disc.date)||"":(h.pvod||(h.vod&&h.vod.date)||"");
   return mergeRecord({t:h.t,y:h.y,date:date,imdb:h.imdb,img:h.img,th:h.th,media:h.media,season:h.season,type:h.vod&&h.vod.type,on:h.vod&&h.vod.on,fmt:h.disc&&h.disc.fmt,ed:h.disc&&h.disc.ed,studio:h.disc&&h.disc.studio},h,kind);
 }
 function catsFor(x,fi,wi){
@@ -159,7 +159,7 @@ function relCard(x,fi,kind,today){
   var ot=cleanTitle(x.ot||m.ot||m.o||"");
   if(ot&&hvNorm(ot)===hvNorm(x.t))ot="";
   var isTv=x.media==="tv"||m.media==="tv";
-  var tag=(isTv?'<span class="tv-tag">TV Series'+(x.season?" · "+esc(x.season):"")+"</span>":"")+formatTag(x,kind);
+  var tag=(isTv?'<span class="tv-tag">TV Series'+(x.season?" · "+esc(x.season):"")+"</span>":"")+((kind==="thr"||kind==="vod")&&!x.date&&isLeak(x,today)?"":formatTag(x,kind));
   var extra=(kind==="disc"&&x.studio?'<span class="na">'+esc(x.studio)+"</span>":"")
     +(kind==="disc"&&x.ed&&x.ed.length?'<span class="na">'+esc(x.ed.join(" · "))+"</span>":"")
     +(e?'<a class="rl-f" href="#festival-'+esc(e.id)+'">'+esc(e.short||e.name)+"</a>":"");
@@ -241,6 +241,7 @@ function dedupeRecords(list){
       if(!prev.img&&x.img)prev.img=x.img;
       return;
     }
+    x=Object.assign({},x); // Watchlist merges must not change dates on other tabs.
     out.push(x);
     if(/^tt\d+$/.test(im))byImdb[im]=x;
     if(nk)byKey[nk]=x;
@@ -252,6 +253,14 @@ function buildThrList(d,hvFilms,hvIdx,today,fi,wi){
     .filter(function(x){return!x.y||x.y>=MIN_YEAR})
     .map(function(x){return mergeRecord(x,matchHvFilm(hvIdx,x),"thr")})
     .filter(function(x){return isQualified(x,fi,wi)});
+  // The calendar starts this month. Restore earlier openings from the retained catalog
+  // and pin verified leaks even when no theatrical date has been announced.
+  (hvFilms||[]).forEach(function(h){
+    if(!h||h.media==="tv"||(h.y&&+h.y<MIN_YEAR))return;
+    if(!isLeak(h,today)&&!(h.th&&h.th<=today&&dayDiff(today,h.th)<=365))return;
+    var rec=hvAsRecord(h,"thr");
+    if(isQualified(rec,fi,wi))out.push(rec);
+  });
   return dedupeRecords(out);
 }
 function buildVodList(d,hvFilms,hvIdx,today,fi,wi){
@@ -388,7 +397,7 @@ function renderReleases(){
     return relCard(x,fi,k,today);
   };
 
-  var leaks=(tab!=="thr"&&!showPending)?L.filter(function(x){return isLeak(x,today)}).sort(function(a,b){return(b.verAt||"").localeCompare(a.verAt||"")||a.t.localeCompare(b.t)}):[];
+  var leaks=!showPending?L.filter(function(x){return isLeak(x,today)}).sort(function(a,b){return(b.verAt||"").localeCompare(a.verAt||"")||a.t.localeCompare(b.t)}):[];
   var leakKeys={};leaks.forEach(function(x){leakKeys[x.k]=1});
   var rest=L.filter(function(x){return!leakKeys[x.k]});
   var up=rest.filter(function(x){return x.date&&x.date>today});
@@ -430,8 +439,8 @@ function renderReleases(){
     :"";
 
   var countFor=function(list,home){
-    if(home)return list.filter(function(x){return isLeak(x,today)||(x.date&&x.date<today&&x.date>=cutoff&&(!x.y||x.y>=MIN_YEAR))}).length;
-    return list.filter(function(x){return x.date&&x.date>=today}).length;
+    if(home)return list.filter(function(x){return isLeak(x,today)||(x.date&&x.date<=today&&x.date>=cutoff&&(!x.y||x.y>=MIN_YEAR))}).length;
+    return list.filter(function(x){return isLeak(x,today)||(x.date&&x.date>today)}).length;
   };
   var filRow=FIL.length
     ?'<div class="chips rl-fil" role="group" aria-label="Filter">'+FIL.map(function(z){var n=counts(z[0]);return n||z[0]==="all"||z[0]===f?'<button type="button" class="chip" data-relf="'+z[0]+'" aria-pressed="'+(f===z[0])+'">'+esc(z[1])+'<span class="n">'+n+"</span></button>":""}).join("")+"</div>"

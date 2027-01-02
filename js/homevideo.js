@@ -58,6 +58,8 @@ function isLeak(f,today){
   if(pv&&pv<=today)return false;
   if(f.vod&&f.vod.date&&f.vod.date<=today)return false;
   if(f.disc&&f.disc.date&&f.disc.date<=today)return false;
+  // Respect the verified catalog flag until the first official home release.
+  if(f.tor.leak===true)return true;
   if(pv&&today<pv)return true;
   if(f.vod&&f.vod.date&&today<f.vod.date&&f.vod.type==="SVOD"){
     if(f.firstRel&&dayDiff(f.vod.date,f.firstRel)>30)return false;

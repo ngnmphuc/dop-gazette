@@ -196,5 +196,35 @@ server.close();
   for(const i of [1,3,4])assert.equal(rows[i].img,undefined);
   console.log("Release enrichment: matching IDs, listing URLs, conflicting IDs, TV and manual credits passed");
 }
+// Exercise both browser modules together, including the film card and timing filters.
+{
+  const { runInNewContext } = await import("node:vm");
+  const source = name => fs.readFileSync(path.join(ROOT,"js",name+".js"),"utf8").replace(/^(import|export) .+$/gm,"");
+  const nodes = {}, blank = () => "";
+  const page = { D:{}, G:{}, ui:{r:{}}, $:id => nodes[id] ||= {}, esc:String, mediaSwitch:blank,
+    filmMetadataFor:()=>({im:"tt123"}), releaseDirectors:x=>x, dopLinks:blank, genreHTML:blank,
+    posterHTML:blank, trailerUrl:blank, filmFacts:blank, scriptChipHTML:blank, TBA:"", when:blank };
+  runInNewContext(source("homevideo")+"\n"+source("releases"),page);
+  page.hvLinksHTML = blank;
+  const movie = {t:"Avengers: Doomsday",y:2026,th:"2026-12-18",imdb:"tt21357150",cats:["pinned"],
+    tor:{ok:true,leak:true,best:"2160p DCP",tier:"dcp"}};
+  page.REL.data={today:"2027-01-02",thr:[],vod:[],disc:[]};
+  page.HV.data={films:[movie,{t:"December Film",y:2026,th:"2026-12-12",cats:["pinned"]}]};
+  const render = (relTab,relWhen) => {
+    Object.assign(page.G,{relTab,relWhen});
+    page.renderReleases();
+    return nodes.relBox.innerHTML;
+  };
+  const hasDcp = html => (html.match(/Avengers: Doomsday/g)||[]).length===1 &&
+    html.includes('id="relLeakH"') && html.includes("2160p DCP");
+  check(hasDcp(render("vod","avail")), "Undated DCP remains a Leak after VOD card conversion");
+  check(hasDcp(render("thr","up")), "Theatrical view pins leaks across calendar rollovers");
+  page.REL.data.thr.push({t:movie.t,y:movie.y,imdb:movie.imdb,date:movie.th});
+  const released = render("thr","avail");
+  check(hasDcp(released) && released.includes("December Film"), "Released restores past openings without duplicate leaks");
+  page.G.hvQ="December Film";
+  check(!render("thr","avail").includes("Doomsday"), "Pinned leaks respect film search");
+  check(!page.isLeak({...movie,pvod:"2027-01-02"},"2027-01-02"), "A home release ends the leak flag");
+}
 console.log(fails.length ? `Releases test: ${fails.length} failures` : "Releases test: all passed");
 process.exit(fails.length ? 1 : 0);
