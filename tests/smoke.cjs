@@ -154,7 +154,7 @@ server.listen(0, async () => {
         films: [
           { k: "smoke leak|2026", t: "Smoke Leak", y: 2026, imdb: "tt0999999", dir: ["Leak Director"], dop: [{ n: wlName, s: wlSlug }], pvod: day(8), vod: { date: day(8), type: "PVOD", on: "MUBI" }, tor: { ok: true, best: "2160p WEB-DL", tier: "vod", seeds: 80, leak: true }, sub: { en: true, vi: false }, cats: ["festival", "arthouse", "watchlist_dop"], badges: ["Cannes 2026 · Winner"], fest: [{ id: "cannes", n: "Cannes" }] },
           { k: "smoke gem|2026", t: "Smoke Gem", ot: "La Gemme", y: 2026, imdb: "tt0123456", dir: ["Smoke Director"], dop: [{ n: wlName, s: wlSlug }], vod: { date: day(0), type: "SVOD", on: "MUBI" }, jw: { providers: ["MUBI"], links: [{ n: "MUBI", u: "https://mubi.com/films/smoke-gem" }] }, sig: { imdbRating: 7.9, rt: 92, mc: 81 }, tor: { ok: true, best: "1080p WEB-DL", tier: "vod", seeds: 42, leak: false }, sub: { en: true, vi: true }, cats: ["festival", "arthouse", "watchlist_dop"], badges: ["Cannes 2026 · Winner"], fest: [{ id: "cannes", n: "Cannes" }] },
-          { k: "smoke blockbuster|2026", t: "Smoke Blockbuster", y: 2026, dop: [], dir: [], vod: { date: day(-45), type: "PVOD", on: "" }, disc: { date: day(10), fmt: ["4K", "Blu-ray"], studio: "Warner Bros." }, sig: { gro: 120000000 }, cats: ["blockbuster"], badges: [], fest: [] },
+          { k: "smoke blockbuster|2026", t: "Smoke Blockbuster", y: 2026, th: day(-65), dop: [], dir: [], vod: { date: day(-45), type: "PVOD", on: "" }, disc: { date: day(10), fmt: ["4K", "Blu-ray"], studio: "Warner Bros." }, sig: { gro: 120000000 }, cats: ["blockbuster"], badges: [], fest: [] },
           { k: "smoke soon|2026", t: "Smoke Soon", y: 2026, dop: [], dir: [], vod: { date: day(5), type: "SVOD", on: "Max" }, cats: ["awards"], badges: ["Oscars 2027 · Nominee"], fest: [{ id: "oscars", n: "Oscars" }] },
         ] };
       overrides.set("/data/releases.json", JSON.stringify(rel));
@@ -176,11 +176,21 @@ server.listen(0, async () => {
           && /In theaters/.test(document.querySelector("#relBox .rl-k.th")?.textContent || "")
           && /Director/.test(t) && /Cinematographer/.test(t) && /Studios/.test(t) && /IMDb/.test(t) && /RT/.test(t) && /Box office/.test(t) && /Camera/.test(t)
           && !/Smoke Unfiltered Junk/.test(txt)
-          && !document.getElementById("relLeakH")
+          && /^Leak 1$/.test(document.getElementById("relLeakH")?.textContent.trim() || "")
+          && /Smoke Leak/.test(document.querySelector("#relBox .rl-leak .hv-t")?.textContent || "")
           && torr === 8 && subs === 7
           && !!document.getElementById("hvClean")
           && document.querySelectorAll("h1").length === 1;
-      }), "Releases: opens on In theaters (curated only, no Leak strip, unified VOD-standard card, 8+7 torrent/sub links, Verified clean filter, 1 <h1>)");
+      }), "Releases: opens on In theaters (curated only, verified Leak strip, unified VOD-standard card, 8+7 torrent/sub links, Verified clean filter, 1 <h1>)");
+
+      await p.click('[data-relwhen="avail"]');
+      await p.waitForSelector("#relBox .rl-past .hv-card");
+      check(await p.evaluate(() => {
+        const box = document.getElementById("relBox");
+        return /Smoke Blockbuster/.test(box.querySelector(".rl-past")?.textContent || "")
+          && box.querySelectorAll(".rl-leak .hv-card").length === 1
+          && !/Smoke Theatrical/.test(box.textContent);
+      }), "Releases: Released restores older openings, keeps the leak and excludes upcoming titles");
 
       // Legacy #torrent redirects cleanly to #releases with VOD / Streaming (Available view at top — no scrolling past upcoming!)
       for (const [w, h] of [[1440, 900], [768, 1024], [375, 812], [360, 800]]) {
