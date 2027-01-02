@@ -1,5 +1,5 @@
 // Verified nomination announcements are independent from the event date and from the full festival line-up.
-import { mergeAnnouncement, buildAnnouncedEditions, dropPlaceholderNominees, mergeFestivalAwardCategories, mergeNominationData, selectFestivalCategories } from "../scripts/lib/festival-nominations.mjs";
+import { syncAnnouncements, mergeAnnouncement, buildAnnouncedEditions, dropPlaceholderNominees, mergeFestivalAwardCategories, mergeNominationData, selectFestivalCategories } from "../scripts/lib/festival-nominations.mjs";
 import { awardsFromGrid } from "../scripts/lib/wikitext.mjs";
 
 const failures = [];
@@ -67,6 +67,14 @@ check(placeholders.length === 2 && placeholders[0].n.length === 1 && placeholder
   check(after.shortlists.map((c) => c.a).join() === "Best Cinematography,Sound" && after.shortlists[0].n.length === 3, "the shortlist is kept beside the nominees, also under another category name");
   const before = mergeAnnouncement({ id: "oscars", cats: [], cine: [] }, structuredClone(sl));
   check(before.nominationStage === "shortlist" && before.cats.length === 3 && before.cine.length === 3 && !before.shortlists, "before the nominations the shortlist is shown as the category");
+}
+{
+ const old={id:"film",year:2027,announcementOnly:true,nominationStage:"nominees",cats:[{a:"TV",n:[{t:"Episode",img:"art"}]}]};
+ const fresh={...old,nominationAnnouncedAt:"2026-11-10",nominationCount:2,cats:[{a:"TV",n:[{t:"Episode",who:"A, B"}]},{a:"Film",n:[{t:"Title"}]}]};
+ const snapshot={announced:[old],upcoming:[{id:"film",year:2027,lineup:1}]};
+ check(syncAnnouncements(snapshot,[fresh]) && snapshot.upcoming[0].lineup===2 && snapshot.announced[0].cats[0].n[0].img==="art","late nominations update cached lineups without dropping artwork");
+ check(!syncAnnouncements(snapshot,[fresh]),"same publication is idempotent");
+ check(!syncAnnouncements({...snapshot,festivals:[fresh],announced:[old]},[fresh]),"scraped results retain priority");
 }
 console.log(failures.length ? `Festival nomination tests: ${failures.length} failures` : "Festival nomination tests: all passed");
 process.exit(failures.length ? 1 : 0);

@@ -2,11 +2,16 @@
 // [gather] Build one canonical film metadata index shared by Trending Films, Festivals & Awards,
 // Releases and Home Video. This consolidates data already gathered by the existing pipelines;
 // it does not perform duplicate API lookups. [gather]
+import { buildAnnouncedEditions, syncAnnouncements } from "./lib/festival-nominations.mjs";
 import fs from "node:fs";
 import { releaseDirectors } from "../js/people.js";
 import { stripSceneQualifiers, cinematecaMovieUrl, imdbTechnicalUrl, normalizedFilmIdentity, isSeriesRecord, releaseYearOf } from "./enrich-camera-lens.mjs";
 const read=(p,d)=>{try{return JSON.parse(fs.readFileSync(p,"utf8"))}catch{return d}};
 const fest=read("data/festivals.json",{filmInfo:{},festivals:[],announced:[]});
+if (fest.announced?.length && syncAnnouncements(fest,buildAnnouncedEditions(
+ read("config/festival-nominations.json",{}).announcements||[],read("config/festivals.json",{})))) {
+ fs.writeFileSync("data/festivals.json",JSON.stringify(fest,null,1)+"\n");
+}
 const releases=read("data/releases.json",{});
 const home=read("data/home-video.json",{films:[],cache:{}});
 const cameraLens=read("data/camera-lens.json",{items:{}});
@@ -45,7 +50,12 @@ function add(raw={}){
 for(const[k,v]of Object.entries(fest.filmInfo||{}))add({...v,t:v.title||k,wp:v.page||k});
 // Festival ceremony years are not film release years. Only use an explicit film-level year.
 for(const e of fest.festivals||[]){for(const f of e.films||[])add(f);for(const c of e.cats||[])for(const n of c.n||[])add(n)}
-for(const a of fest.announced||[])for(const c of a.categories||[])for(const n of c.nominees||[])add({...n,t:n.film||n.title,y:n.year||a.filmYear});
+for(const a of fest.announced||[])for(const c of a.cats||a.categories||[])for(const n of c.n||c.nominees||[]){
+ const {who,w,winner,cinematographer,...film}=n;
+ if(!film.t&&!film.film&&!film.title)continue;
+ if(!film.imdb&&!film.im&&!film.tmdbId&&!film.qid&&!film.wp&&!film.year&&!film.y&&!a.filmYear)continue;
+ add({...film,t:film.t||film.film||film.title,y:film.y||film.year||a.filmYear});
+}
 for(const x of [...(releases.thr||[]),...(releases.vod||[]),...(releases.disc||[])])add(x);
 for(const f of home.films||[])add({...f,dop:(f.dop||[]).map(x=>typeof x==="string"?x:x&&x.n).filter(Boolean),im:f.imdb,ir:f.sig?.imdbRating,iv:f.sig?.imdbVotes,rt:f.sig?.rt,mc:f.sig?.mc,gro:f.sig?.gro,streaming:(f.jw&&(f.jw.links||f.jw.providers))||[],rels:f.rel?[{d:f.rel,c:f.relCountry||""}]:[]});
 for(const[k,v]of Object.entries(home.cache||{})){const m=/^(.*)\|(\d{4})$/.exec(k);if(m)add({...v,t:m[1],y:+m[2],im:v.imdb||v.identity?.imdb,qid:v.qid||v.identity?.qid,tmdbId:v.tmdbId||v.identity?.tmdbId,ir:v.imdbRating,iv:v.imdbVotes,gro:v.boxOffice,streaming:(v.jw&&(v.jw.links||v.jw.providers))||[],rels:v.rel?[{d:v.rel,c:v.relCountry||""}]:[]})}
@@ -124,7 +134,7 @@ for(const c of read("config/camera-lens-curated.json",{films:[]}).films||[]){
  const hits=records.filter(x=>[x.t,...(x.titles||[])].some(t=>norm(normalizedFilmIdentity({t}).title)===norm(c.t))&&(x.dop||[]).some(n=>noInit(n)===noInit(c.dop))&&!isSeriesRecord(x));
  if(hits.length!==1)continue;
  const x=hits[0];
- for(const k of ["camera","lens","negative"])if((c[k]||[]).length&&!(x[k]||[]).length){x[k]=c[k].slice();x.gearFields={...(x.gearFields||{}),[k]:{name:new URL(c.source).hostname.replace(/^www\./,""),url:c.source,at:"2026-12-24"}}}
+ for(const k of ["camera","lens","negative"])if((c[k]||[]).length&&!(x[k]||[]).length){x[k]=c[k].slice();x.gearFields={...(x.gearFields||{}),[k]:{name:new URL(c.source).hostname.replace(/^www\./,""),url:c.source,at:c.checkedAt||"2026-12-24"}}}
 }
 // An identity once found is kept: a film named by one awards list only lost its Wikidata item and page when that list
 // was no longer followed (28 Dec 2026). By IMDb id, and only when no other film has that item or page.

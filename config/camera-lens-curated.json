@@ -183,6 +183,135 @@
     "Cooke Anamorphic"
    ],
    "source": "https://www.cined.com/?p=447033"
+  },
+  {
+   "t": "American Doctor",
+   "dop": "Chris Renteria",
+   "camera": [
+    "Canon C300 Mk II",
+    "Sony FX3",
+    "Sony a7S III",
+    "iPhone 15 Pro Max"
+   ],
+   "lens": [
+    "Canon EF 24–70mm f/2.8L",
+    "Canon EF 70–200mm f2.8L IS",
+    "Sony FE 16–35mm f2.8 GM",
+    "Sony FE 50mm f1.2 GM"
+   ],
+   "source": "https://ymcinema.com/2026/01/29/cameras-behind-sundance-2026-documentaries/",
+   "checkedAt": "2027-01-02"
+  },
+  {
+   "t": "Birds of War",
+   "dop": "Janay Boulos",
+   "camera": [
+    "Canon 5D Mark IV",
+    "Canon 60D",
+    "Canon C70"
+   ],
+   "lens": [
+    "24–70mm"
+   ],
+   "source": "https://ymcinema.com/2026/01/29/cameras-behind-sundance-2026-documentaries/",
+   "checkedAt": "2027-01-02"
+  },
+  {
+   "t": "Closure",
+   "dop": "Michal Marczak",
+   "camera": [
+    "Sony a7S III"
+   ],
+   "lens": [
+    "Canon FD primes"
+   ],
+   "source": "https://ymcinema.com/2026/01/29/cameras-behind-sundance-2026-documentaries/",
+   "checkedAt": "2027-01-02"
+  },
+  {
+   "t": "The Disciple",
+   "dop": "Franklin Dow",
+   "camera": [
+    "ARRI Alexa Mini",
+    "Sony FX6",
+    "Sony FX9"
+   ],
+   "lens": [
+    "Angénieux Optimo 15–40mm",
+    "Angénieux Optimo 45–120mm"
+   ],
+   "source": "https://ymcinema.com/2026/01/29/cameras-behind-sundance-2026-documentaries/",
+   "checkedAt": "2027-01-02"
+  },
+  {
+   "t": "Everybody to Kenmure Street",
+   "dop": "Kirstin McMahon",
+   "camera": [
+    "ARRI Alexa Mini 4:3",
+    "Blackmagic URSA 4K"
+   ],
+   "lens": [
+    "Cooke Anamorphics",
+    "Canon Cine Primes",
+    "Angenieux Allura 45–250"
+   ],
+   "source": "https://ymcinema.com/2026/01/29/cameras-behind-sundance-2026-documentaries/",
+   "checkedAt": "2027-01-02"
+  },
+  {
+   "t": "Nuisance Bear",
+   "dop": "Jack Weisman",
+   "camera": [
+    "ARRI Alexa 35",
+    "RED Helium"
+   ],
+   "lens": [
+    "ARRI DNA LF",
+    "Canon 50–1000mm"
+   ],
+   "source": "https://ymcinema.com/2026/01/29/cameras-behind-sundance-2026-documentaries/",
+   "checkedAt": "2027-01-02"
+  },
+  {
+   "t": "Silenced",
+   "dop": "Michael Latham",
+   "camera": [
+    "ARRI Alexa Mini LF",
+    "Blackmagic Pyxis 6K"
+   ],
+   "lens": [
+    "Canon FD primes"
+   ],
+   "source": "https://ymcinema.com/2026/01/29/cameras-behind-sundance-2026-documentaries/",
+   "checkedAt": "2027-01-02"
+  },
+  {
+   "t": "Some Kind of Refuge",
+   "dop": "Eric Vera",
+   "camera": [
+    "ARRI Alexa Mini"
+   ],
+   "lens": [
+    "Panavision Ultra Speeds",
+    "Panavision 12–1 zoom"
+   ],
+   "source": "https://ymcinema.com/2026/01/29/cameras-behind-sundance-2026-documentaries/",
+   "checkedAt": "2027-01-02"
+  },
+  {
+   "t": "To Hold a Mountain",
+   "dop": "Eva Kraljević",
+   "camera": [
+    "Canon C300 Mk II",
+    "Canon C70"
+   ],
+   "lens": [
+    "Canon 24–70mm",
+    "Canon 70–200mm",
+    "Canon 200mm"
+   ],
+   "source": "https://ymcinema.com/2026/01/29/cameras-behind-sundance-2026-documentaries/",
+   "checkedAt": "2027-01-02"
   }
  ]
 }

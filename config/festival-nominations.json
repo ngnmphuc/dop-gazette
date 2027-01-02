@@ -835,15 +835,896 @@
       "year": 2027,
       "edition": "Cinema Eye Honors 2027",
       "stage": "nominees",
-      "source": "https://cinemaeyehonors.com/news/cinema-eye-honors-reveals-first-awards-announcements-for-2027/",
+      "source": "https://cinemaeyehonors.com/news/cinema-eye-honors-announces-feature-film-nominations-for-20th-annual-awards-ceremony/",
       "categories": [
+        {
+          "name": "Nonfiction Feature",
+          "nominees": [
+            {
+              "film": "American Doctor",
+              "who": "Poh Si Teng, Kirstine Barfod, Reem Haddad, Ibrahim Al Otla, Chris Rentaria, Christopher White, Ema Ryan Yamazaki, Suad Bushnaq, Kristian Selin Eidnes Andersen, Patrick Svaneberg Vejen, Jacob Langkjær Davidsen, Dr. Thaer Ahmad, Dr. Mark Perlmutter and Dr. Feroze Sidhwa",
+              "imdb": "tt39149951",
+              "img": "https://image.tmdb.org/t/p/w342/utB53TTi7IiVTMADKchYpu3Kn3m.jpg",
+              "dir": [
+                "Poh Si Teng"
+              ]
+            },
+            {
+              "film": "My Undesirable Friends: Part II – Exile",
+              "who": "Julia Loktev, Michael Taylor, Anna Nemzer, Ksenia Mironova, Elena Kostyuchenko, Valeria Ratnikova, Peter Ruzavin, Nataliya Gumenyuk, Alesya Marokhovskaya, Irina Dolinina, Sonya Groysman and Yana Kuchina",
+              "imdb": "tt39317981",
+              "img": "https://upload.wikimedia.org/wikipedia/en/e/e4/My_Undesirable_Friends_Exile.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Julia Loktev"
+              ]
+            },
+            {
+              "film": "NAZA",
+              "who": "Yuval Abraham, Rachel Szor, Harry Davies, Lindsay Poulton, James Wilson, Robert Farr, Lars Ginzel, Benjamin Hörbe and Anonymous"
+            },
+            {
+              "film": "Once Upon a Time in Harlem",
+              "who": "William Greaves, David Greaves, Liani Greaves, Anne de Mare, Lynn True, Tamar-kali, Clive Davidson, Roland Mitchell, Mike Frank, Matthew J. Hoffman, and Bella Racklin",
+              "imdb": "tt39163347",
+              "img": "https://upload.wikimedia.org/wikipedia/en/c/c0/Once_Upon_a_Time_in_Harlem%2C_2026_film.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "William Greaves",
+                "David Greaves"
+              ]
+            },
+            {
+              "film": "Rehearsals for a Revolution",
+              "who": "Pegah Ahangarani, Kaveh Farnam, Adria Mones, Arash Ashtiani, Neda Mohseni, Dani Zacarias and Anna Andre",
+              "imdb": "tt41593500",
+              "img": "https://upload.wikimedia.org/wikipedia/en/e/e7/Rehearsals_for_a_Revolution_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Pegah Ahangarani"
+              ]
+            },
+            {
+              "film": "To Hold a Mountain",
+              "who": "Biljana Tutorov, Petar Glomazić, Quentin Laurent, Rok Bicek, Eva Kraljević, George Cragg, Draško Adžić, Julij Zornik, Samo Jurca, Mileva Gara Jovanović and Nada Stanišić",
+              "imdb": "tt39150043",
+              "img": "https://upload.wikimedia.org/wikipedia/en/f/fa/To_Hold_A_Mountain_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Biljana Tutorov",
+                "Petar Glomazić"
+              ]
+            },
+            {
+              "film": "You Can See Everything",
+              "who": "Nathan Fielder, Lance Oppenheim, Tatiana Bears, Maggie Ambrose, Jack Davis, David Bolen, Adam Locke-Norton, Ari Balouzian, Richard Carlos, Paul Hsu, Elizabeth Holmes, Billy Evans and Amanda Seyfried",
+              "imdb": "tt45368240",
+              "img": "https://upload.wikimedia.org/wikipedia/en/9/9d/You_Can_See_Everything_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Nathan Fielder",
+                "Lance Oppenheim"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Direction",
+          "nominees": [
+            {
+              "film": "American Doctor",
+              "who": "Poh Si Teng",
+              "imdb": "tt39149951",
+              "img": "https://image.tmdb.org/t/p/w342/utB53TTi7IiVTMADKchYpu3Kn3m.jpg",
+              "dir": [
+                "Poh Si Teng"
+              ]
+            },
+            {
+              "film": "Closure",
+              "who": "Michal Marczak",
+              "imdb": "tt39075417",
+              "img": "https://upload.wikimedia.org/wikipedia/en/b/bd/Closure_2026_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Michał Marczak"
+              ]
+            },
+            {
+              "film": "The History of Concrete",
+              "who": "John Wilson"
+            },
+            {
+              "film": "NAZA",
+              "who": "Yuval Abraham and Rachel Szor"
+            },
+            {
+              "film": "Rehearsals for a Revolution",
+              "who": "Pegah Ahangarani",
+              "imdb": "tt41593500",
+              "img": "https://upload.wikimedia.org/wikipedia/en/e/e7/Rehearsals_for_a_Revolution_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Pegah Ahangarani"
+              ]
+            },
+            {
+              "film": "Time and Water",
+              "who": "Sara Dosa"
+            },
+            {
+              "film": "You Can See Everything",
+              "who": "Nathan Fielder and Lance Oppenheim",
+              "imdb": "tt45368240",
+              "img": "https://upload.wikimedia.org/wikipedia/en/9/9d/You_Can_See_Everything_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Nathan Fielder",
+                "Lance Oppenheim"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Editing",
+          "nominees": [
+            {
+              "film": "The Bend in the River",
+              "who": "Jeff Malmberg",
+              "imdb": "tt37969239",
+              "img": "https://image.tmdb.org/t/p/w342/eyrQrvISSoh4SVCE2sjlhyFHR14.jpg",
+              "dir": [
+                "Robb Moss"
+              ]
+            },
+            {
+              "film": "Everybody to Kenmure Street",
+              "who": "Colin Monie",
+              "imdb": "tt36966956",
+              "img": "https://upload.wikimedia.org/wikipedia/en/1/18/Everybody_to_Kenmure_Street.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Felipe Bustos Sierra"
+              ]
+            },
+            {
+              "film": "Once Upon a Time in Harlem",
+              "who": "Anne de Mare and Lynn True",
+              "imdb": "tt39163347",
+              "img": "https://upload.wikimedia.org/wikipedia/en/c/c0/Once_Upon_a_Time_in_Harlem%2C_2026_film.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "William Greaves",
+                "David Greaves"
+              ]
+            },
+            {
+              "film": "Remake",
+              "who": "Ross McElwee and Joe Bini",
+              "imdb": "tt37660544",
+              "img": "https://image.tmdb.org/t/p/w342/zcN0Sv43IKkp5jrr0kNgqSkkpOk.jpg",
+              "dir": [
+                "Ross McElwee"
+              ]
+            },
+            {
+              "film": "Time and Water",
+              "who": "Erin Casper, Jocelyne Chaput and Mark Harrison"
+            },
+            {
+              "film": "You Can See Everything",
+              "who": "Adam Locke-Norton",
+              "imdb": "tt45368240",
+              "img": "https://upload.wikimedia.org/wikipedia/en/9/9d/You_Can_See_Everything_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Nathan Fielder",
+                "Lance Oppenheim"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Production",
+          "nominees": [
+            {
+              "film": "American Doctor",
+              "who": "Poh Si Teng, Kirstine Barfod and Reem Haddad",
+              "imdb": "tt39149951",
+              "img": "https://image.tmdb.org/t/p/w342/utB53TTi7IiVTMADKchYpu3Kn3m.jpg",
+              "dir": [
+                "Poh Si Teng"
+              ]
+            },
+            {
+              "film": "Everest: The Other Side",
+              "who": "Elizabeth Chai Vasarhelyi, Jimmy Chin, Shannon Dill, Anna Barnes and Bob Eisenhardt",
+              "imdb": "tt38691481",
+              "img": "https://upload.wikimedia.org/wikipedia/en/6/64/Everest%2C_The_Other_Side_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Elizabeth Chai Vasarhelyi",
+                "Jimmy Chin"
+              ]
+            },
+            {
+              "film": "Musk",
+              "who": "Jessie Deeter, Erin Edeiken and Alex Gibney",
+              "imdb": "tt27041231",
+              "img": "https://image.tmdb.org/t/p/w342/kTOeFV92c3QHJ3bEkT660P7BcWN.jpg",
+              "dir": [
+                "Alex Gibney"
+              ]
+            },
+            {
+              "film": "My Undesirable Friends: Part II – Exile",
+              "who": "Julia Loktev",
+              "imdb": "tt39317981",
+              "img": "https://upload.wikimedia.org/wikipedia/en/e/e4/My_Undesirable_Friends_Exile.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Julia Loktev"
+              ]
+            },
+            {
+              "film": "NAZA",
+              "who": "Harry Davies, Lindsay Poulton and James Wilson"
+            },
+            {
+              "film": "You Can See Everything",
+              "who": "Nathan Fielder, Lance Oppenheim, Tatiana Bears, Maggie Ambrose and Jack Davis",
+              "imdb": "tt45368240",
+              "img": "https://upload.wikimedia.org/wikipedia/en/9/9d/You_Can_See_Everything_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Nathan Fielder",
+                "Lance Oppenheim"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Cinematography",
+          "camera": true,
+          "nominees": [
+            {
+              "film": "Bucks Harbor",
+              "cinematographer": "Nathan Golon, Pete Muller, Mark Unger",
+              "dop": [
+                "Nathan Golon",
+                "Pete Muller",
+                "Mark Unger"
+              ]
+            },
+            {
+              "film": "Closure",
+              "cinematographer": "Michal Marczak",
+              "imdb": "tt39075417",
+              "img": "https://upload.wikimedia.org/wikipedia/en/b/bd/Closure_2026_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Michał Marczak"
+              ],
+              "dop": [
+                "Michal Marczak"
+              ]
+            },
+            {
+              "film": "Everest: The Other Side",
+              "cinematographer": "Clair Popkin, Jimmy Chin, Christopher Murphy",
+              "imdb": "tt38691481",
+              "img": "https://upload.wikimedia.org/wikipedia/en/6/64/Everest%2C_The_Other_Side_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Elizabeth Chai Vasarhelyi",
+                "Jimmy Chin"
+              ],
+              "dop": [
+                "Clair Popkin",
+                "Jimmy Chin",
+                "Christopher Murphy"
+              ]
+            },
+            {
+              "film": "The Great Experiment",
+              "cinematographer": "Stephen Maing, Eric Daniel Metzgar",
+              "dop": [
+                "Stephen Maing",
+                "Eric Daniel Metzgar"
+              ]
+            },
+            {
+              "film": "To Hold a Mountain",
+              "cinematographer": "Eva Kraljević",
+              "imdb": "tt39150043",
+              "img": "https://upload.wikimedia.org/wikipedia/en/f/fa/To_Hold_A_Mountain_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Biljana Tutorov",
+                "Petar Glomazić"
+              ],
+              "dop": [
+                "Eva Kraljević"
+              ]
+            },
+            {
+              "film": "You Can See Everything",
+              "cinematographer": "David Bolen",
+              "imdb": "tt45368240",
+              "img": "https://upload.wikimedia.org/wikipedia/en/9/9d/You_Can_See_Everything_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Nathan Fielder",
+                "Lance Oppenheim"
+              ],
+              "dop": [
+                "David Bolen"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Original Music Score",
+          "nominees": [
+            {
+              "film": "American Doctor",
+              "who": "Suad Bushnaq",
+              "imdb": "tt39149951",
+              "img": "https://image.tmdb.org/t/p/w342/utB53TTi7IiVTMADKchYpu3Kn3m.jpg",
+              "dir": [
+                "Poh Si Teng"
+              ]
+            },
+            {
+              "film": "Musk",
+              "who": "Daniel Pemberton",
+              "imdb": "tt27041231",
+              "img": "https://image.tmdb.org/t/p/w342/kTOeFV92c3QHJ3bEkT660P7BcWN.jpg",
+              "dir": [
+                "Alex Gibney"
+              ]
+            },
+            {
+              "film": "Nuisance Bear",
+              "who": "Cristóbal Tapia De Veer",
+              "imdb": "tt39150922",
+              "img": "https://i0.wp.com/whentostream.com/wp-content/uploads/2026/12/Nuisance-Bear.jpg?resize=640%2C960&ssl=1",
+              "dir": [
+                "Gabriela Osio Vanden",
+                "Jack Weisman"
+              ]
+            },
+            {
+              "film": "The Oldest Person in the World",
+              "who": "William Ryan Fritch and T. Griffin"
+            },
+            {
+              "film": "Time and Water",
+              "who": "Dan Deacon"
+            },
+            {
+              "film": "You Can See Everything",
+              "who": "Ari Balouzian",
+              "imdb": "tt45368240",
+              "img": "https://upload.wikimedia.org/wikipedia/en/9/9d/You_Can_See_Everything_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Nathan Fielder",
+                "Lance Oppenheim"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Sound Design",
+          "nominees": [
+            {
+              "film": "Barbara Forever",
+              "who": "Gisela Fulla Silvestre and Eli Cohn"
+            },
+            {
+              "film": "Closure",
+              "who": "Anna Garncarczyk, Katarzyna Szczerba and Konrad Błaszczyk",
+              "imdb": "tt39075417",
+              "img": "https://upload.wikimedia.org/wikipedia/en/b/bd/Closure_2026_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Michał Marczak"
+              ]
+            },
+            {
+              "film": "NAZA",
+              "who": "Robert Farr, Lars Ginzel and Benjamin Hörbe"
+            },
+            {
+              "film": "Nuisance Bear",
+              "who": "David Rose, Lou Solakofski and Reid Goobie",
+              "imdb": "tt39150922",
+              "img": "https://i0.wp.com/whentostream.com/wp-content/uploads/2026/12/Nuisance-Bear.jpg?resize=640%2C960&ssl=1",
+              "dir": [
+                "Gabriela Osio Vanden",
+                "Jack Weisman"
+              ]
+            },
+            {
+              "film": "The Oldest Person in the World",
+              "who": "Mark Mangini"
+            },
+            {
+              "film": "Time and Water",
+              "who": "Björn Viktorsson"
+            }
+          ]
+        },
+        {
+          "name": "Visual Design",
+          "nominees": [
+            {
+              "film": "14th",
+              "who": "Will Hodgson",
+              "imdb": "tt43682722",
+              "img": "https://image.tmdb.org/t/p/w342/r40Ez6NORhNfjzcnsbpb1xDycuF.jpg",
+              "dir": [
+                "Ava DuVernay"
+              ]
+            },
+            {
+              "film": "The AI Doc: Or How I Became an Apocaloptimist",
+              "who": "Philip Eddolls, Michael Enzbrunner and Aisha Ghali"
+            },
+            {
+              "film": "A Fox Under a Pink Moon",
+              "who": "Mohammad Lotfali",
+              "imdb": "tt18163224",
+              "img": "https://upload.wikimedia.org/wikipedia/en/4/4b/A_Fox_Under_a_Pink_Moon.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Mehrdad Oskouei",
+                "Soraya Akhalaghi",
+                "Soraya Akhlaghi"
+              ]
+            },
+            {
+              "film": "Jean-Michel Basquiat",
+              "who": "Anthony Konigbagbe, Yibi Hu and Daisy Evans"
+            },
+            {
+              "film": "Musk",
+              "who": "Hazel Baird, Rob Cawdrey and Seiji Anderson",
+              "imdb": "tt27041231",
+              "img": "https://image.tmdb.org/t/p/w342/kTOeFV92c3QHJ3bEkT660P7BcWN.jpg",
+              "dir": [
+                "Alex Gibney"
+              ]
+            },
+            {
+              "film": "Time and Water",
+              "who": "Lucy Munger"
+            }
+          ]
+        },
+        {
+          "name": "Archival Artistry",
+          "nominees": [
+            {
+              "film": "Barbara Forever",
+              "who": "Brydie O’Connor"
+            },
+            {
+              "film": "Jean-Michel Basquiat",
+              "who": "Wyatt Stone, Viridiana Lieberman and Rebecca Adorno Dávila"
+            },
+            {
+              "film": "Nova ‘78",
+              "who": "Paula Vaccaro, Aaron Brookner and Tomas Baltazar"
+            },
+            {
+              "film": "Once Upon a Time in Harlem",
+              "who": "Anne de Mare, Lynn True, Matthew J. Hoffman and Bella Racklin",
+              "imdb": "tt39163347",
+              "img": "https://upload.wikimedia.org/wikipedia/en/c/c0/Once_Upon_a_Time_in_Harlem%2C_2026_film.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "William Greaves",
+                "David Greaves"
+              ]
+            },
+            {
+              "film": "Rehearsals for a Revolution",
+              "who": "Arash Ashtiani",
+              "imdb": "tt41593500",
+              "img": "https://upload.wikimedia.org/wikipedia/en/e/e7/Rehearsals_for_a_Revolution_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Pegah Ahangarani"
+              ]
+            },
+            {
+              "film": "Soul Patrol",
+              "who": "Helen Magowan, Byron Leon, Niles Howard and Gabriela Tessitore"
+            }
+          ]
+        },
+        {
+          "name": "Debut Feature",
+          "nominees": [
+            {
+              "film": "American Doctor",
+              "who": "Directed By Poh Si Teng",
+              "imdb": "tt39149951",
+              "img": "https://image.tmdb.org/t/p/w342/utB53TTi7IiVTMADKchYpu3Kn3m.jpg",
+              "dir": [
+                "Poh Si Teng"
+              ]
+            },
+            {
+              "film": "Barbara Forever",
+              "who": "Directed By Brydie O’Connor",
+              "dir": [
+                "Brydie O’Connor"
+              ]
+            },
+            {
+              "film": "Bucks Harbor",
+              "who": "Directed By Pete Muller",
+              "dir": [
+                "Pete Muller"
+              ]
+            },
+            {
+              "film": "The History of Concrete",
+              "who": "Directed By John Wilson",
+              "dir": [
+                "John Wilson"
+              ]
+            },
+            {
+              "film": "Nuisance Bear",
+              "who": "Directed By Jack Weisman and Gabriela Osio Vanden",
+              "imdb": "tt39150922",
+              "img": "https://i0.wp.com/whentostream.com/wp-content/uploads/2026/12/Nuisance-Bear.jpg?resize=640%2C960&ssl=1",
+              "dir": [
+                "Gabriela Osio Vanden",
+                "Jack Weisman"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Spotlight Award",
+          "nominees": [
+            {
+              "film": "Jaripeo",
+              "who": "Directed By Efraín Mojica and Rebecca Zweig",
+              "dir": [
+                "Efraín Mojica",
+                "Rebecca Zweig"
+              ]
+            },
+            {
+              "film": "Joybubbles",
+              "who": "Directed By Rachael J. Morrison",
+              "dir": [
+                "Rachael J. Morrison"
+              ]
+            },
+            {
+              "film": "My NDA",
+              "who": "Directed by Juliane Dressner and Miriam Shor",
+              "imdb": "tt34748398",
+              "img": "https://m.media-amazon.com/images/M/MV5BYmY3YmM2ZTItZjFhNi00Y2JhLWE4M2ItNjA3ZWQ1N2YwMWZkXkEyXkFqcGc@._V1_QL75_UY562_CR367,0,380,562_.jpg",
+              "dir": [
+                "Juliane Dressner",
+                "Miriam Shor"
+              ]
+            },
+            {
+              "film": "TheyDream",
+              "who": "Directed By William D. Caballero",
+              "dir": [
+                "William D. Caballero"
+              ]
+            },
+            {
+              "film": "The Whole World is a Lie",
+              "who": "Directed By Charlie Birns",
+              "dir": [
+                "Charlie Birns"
+              ]
+            },
+            {
+              "film": "Wood Street",
+              "who": "Directed By Caron Creighton",
+              "dir": [
+                "Caron Creighton"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Heterodox Award",
+          "nominees": [
+            {
+              "film": "Blue Heron",
+              "who": "Directed By Sophy Romvari",
+              "imdb": "tt32252801",
+              "img": "https://upload.wikimedia.org/wikipedia/en/f/fe/Blue_Heron_%28film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Sophy Romvari"
+              ]
+            },
+            {
+              "film": "A Child of My Own",
+              "who": "Directed By Maite Alberdi",
+              "dir": [
+                "Maite Alberdi"
+              ]
+            },
+            {
+              "film": "Dao",
+              "who": "Directed By Alain Gomis",
+              "imdb": "tt32358921",
+              "img": "https://m.media-amazon.com/images/M/MV5BZWRjZTQ1NmItNWU5YS00MDA2LTlhNmMtN2Q3M2I5NmJlN2U3XkEyXkFqcGc@._V1_SX300.jpg",
+              "dir": [
+                "Alain Gomis"
+              ]
+            },
+            {
+              "film": "I Heard That They Are Not Going to See Each Other Anymore",
+              "who": "Directed By Ka Ki Wong",
+              "dir": [
+                "Ka Ki Wong"
+              ]
+            },
+            {
+              "film": "Nirvanna the Band the Show the Movie",
+              "who": "Directed By Matt Johnson",
+              "dir": [
+                "Matt Johnson"
+              ]
+            },
+            {
+              "film": "Whispers in May",
+              "who": "Directed By Dongnan Chen",
+              "dir": [
+                "Dongnan Chen"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Audience Choice Prize",
+          "nominees": [
+            {
+              "film": "American Doctor",
+              "who": "Directed by Poh Si Teng",
+              "imdb": "tt39149951",
+              "img": "https://image.tmdb.org/t/p/w342/utB53TTi7IiVTMADKchYpu3Kn3m.jpg",
+              "dir": [
+                "Poh Si Teng"
+              ]
+            },
+            {
+              "film": "Cookie Queens",
+              "who": "Directed by Alysa Nahmias",
+              "imdb": "tt38503564",
+              "img": "https://i0.wp.com/whentostream.com/wp-content/uploads/2026/08/Cookie-Queens-10.jpg?resize=640%2C960&ssl=1",
+              "dir": [
+                "Alysa Nahmias"
+              ]
+            },
+            {
+              "film": "The Cycle of Love",
+              "who": "Directed by Orlando von Einsiedel",
+              "dir": [
+                "Orlando von Einsiedel"
+              ]
+            },
+            {
+              "film": "Everest: The Other Side",
+              "who": "Directed by Jimmy Chin and Elizabeth Chai Vasarhelyi",
+              "imdb": "tt38691481",
+              "img": "https://upload.wikimedia.org/wikipedia/en/6/64/Everest%2C_The_Other_Side_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Elizabeth Chai Vasarhelyi",
+                "Jimmy Chin"
+              ]
+            },
+            {
+              "film": "NAZA",
+              "who": "Directed by Yuval Abraham and Rachel Szor (Shore)",
+              "dir": [
+                "Yuval Abraham",
+                "Rachel Szor (Shore)"
+              ]
+            },
+            {
+              "film": "The Oldest Person in the World",
+              "who": "Directed by Sam Green",
+              "dir": [
+                "Sam Green"
+              ]
+            },
+            {
+              "film": "Steal This Story, Please!",
+              "who": "Directed by Carl Deal and Tia Lessin",
+              "imdb": "tt36748956",
+              "img": "https://image.tmdb.org/t/p/w342/k2ErhhkdIcvdZpb0WbKhjBZWQi0.jpg",
+              "dir": [
+                "Carl Deal",
+                "Tia Lessin"
+              ]
+            },
+            {
+              "film": "Time and Water",
+              "who": "Directed by Sara Dosa",
+              "dir": [
+                "Sara Dosa"
+              ]
+            },
+            {
+              "film": "Wild Inside",
+              "who": "Directed by Penny Lane",
+              "dir": [
+                "Penny Lane"
+              ]
+            },
+            {
+              "film": "You Can See Everything",
+              "who": "Directed by Nathan Fielder and Lance Oppenheim",
+              "imdb": "tt45368240",
+              "img": "https://upload.wikimedia.org/wikipedia/en/9/9d/You_Can_See_Everything_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Nathan Fielder",
+                "Lance Oppenheim"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Broadcast Film",
+          "nominees": [
+            {
+              "film": "Bang My Box: The Robin Byrd Story",
+              "who": "Directed by Jyllian Gunther and Stephanie Schwam",
+              "dir": [
+                "Jyllian Gunther",
+                "Stephanie Schwam"
+              ]
+            },
+            {
+              "film": "The Bitter Pill",
+              "who": "Directed by Clay Tweel",
+              "dir": [
+                "Clay Tweel"
+              ]
+            },
+            {
+              "film": "Critical Incident: Death at the Border",
+              "who": "Directed by Richard Rowley",
+              "dir": [
+                "Richard Rowley"
+              ]
+            },
+            {
+              "film": "Earth, Wind & Fire: To Be Celestial vs. That’s the Weight of the World",
+              "who": "Directed by Ahmir “Questlove” Thompson",
+              "dir": [
+                "Ahmir “Questlove” Thompson"
+              ]
+            },
+            {
+              "film": "Seen & Heard: The History of Black Television",
+              "who": "Directed by Giselle Bailey and Phil Bertelsen",
+              "dir": [
+                "Giselle Bailey",
+                "Phil Bertelsen"
+              ]
+            },
+            {
+              "film": "Songs from the Hole",
+              "who": "Directed by Contessa Gayles",
+              "dir": [
+                "Contessa Gayles"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Nonfiction Series",
+          "nominees": [
+            {
+              "film": "High Horse: The Black Cowboy",
+              "who": "Directed by Jason Perez",
+              "dir": [
+                "Jason Perez"
+              ]
+            },
+            {
+              "film": "Hurricane Katrina: Race Against Time",
+              "who": "Directed by Traci A. Curry",
+              "dir": [
+                "Traci A. Curry"
+              ]
+            },
+            {
+              "film": "Katrina: Come Hell and High Water",
+              "who": "Directed by Geeta Gandbhir, Samantha Knowles, and Spike Lee",
+              "dir": [
+                "Geeta Gandbhir, Samantha Knowles,",
+                "Spike Lee"
+              ]
+            },
+            {
+              "film": "Mr. Scorsese",
+              "who": "Directed by Rebecca Miller",
+              "imdb": "tt36998986",
+              "img": "https://upload.wikimedia.org/wikipedia/en/4/45/Mr_Scorsese_Promotional_Poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Rebecca Miller"
+              ]
+            },
+            {
+              "film": "Trust Me: The False Prophet",
+              "who": "Directed by Rachel Dretzin",
+              "dir": [
+                "Rachel Dretzin"
+              ]
+            },
+            {
+              "film": "The Yogurt Shop Murders",
+              "who": "Directed by Margaret Brown",
+              "imdb": "tt35676401",
+              "img": "https://m.media-amazon.com/images/M/MV5BODJlNmUzMDItMjI4MC00ZDJhLWE4MDEtZjc2NDJhZGNjZDM4XkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg",
+              "dir": [
+                "Margaret Brown"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Anthology Series",
+          "nominees": [
+            {
+              "film": "Limitless: Live Better Now (Season Two)",
+              "who": "Executive Producers Darren Aronofsky, Jane Root, Ari Handel, Tom Watt-Smith, Chris Hemsworth and Benjamin Grayson"
+            },
+            {
+              "film": "Neighbors",
+              "who": "Executive Producers Ronald Bronstein, Eli Bush, Josh Safdie, Harrison Fishman, Dylan Redford and Samuel Fishman"
+            },
+            {
+              "film": "Trainwreck",
+              "who": "Executive Producers Sheun Adelasoye de Nicola, Alexander Marengo and Tim Wardle"
+            },
+            {
+              "film": "Tucci in Italy (Season Two)",
+              "who": "Executive Producers Stanley Tucci, Lottie Birmingham, Amanda Lyon and Simon Raikes"
+            },
+            {
+              "film": "Untold (Volume Six)",
+              "who": "Executive Producers Ben Silverman, Howard Owens, Isabel San Vargas, Chapman Way, Maclain Way and Ryan Duffy"
+            }
+          ]
+        },
+        {
+          "name": "Broadcast Editing",
+          "nominees": [
+            {
+              "film": "#Skyking",
+              "who": "Edited by Emiliano Battista and Alexis Johnson"
+            },
+            {
+              "film": "Bang My Box: The Robin Byrd Story",
+              "who": "Edited by Jeremy Stulberg"
+            },
+            {
+              "film": "Breakdown: 1975",
+              "who": "Edited by Alan Lowe and Jody McVeigh-Schultz"
+            },
+            {
+              "film": "Earth, Wind & Fire: To Be Celestial vs. That’s the Weight of the World",
+              "who": "Edited by Andrew Morrow, Matt Cascella and Tim Ziegler"
+            },
+            {
+              "film": "Katrina: Come Hell and High Water",
+              "who": "Edited by Arielle Amsalem and Anna Auster"
+            },
+            {
+              "film": "Mr. Scorsese",
+              "who": "Edited by David Barter",
+              "imdb": "tt36998986",
+              "img": "https://upload.wikimedia.org/wikipedia/en/4/45/Mr_Scorsese_Promotional_Poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+              "dir": [
+                "Rebecca Miller"
+              ]
+            }
+          ]
+        },
         {
           "name": "Broadcast Cinematography",
           "camera": true,
           "nominees": [
             {
               "film": "Caught in the Crackdown",
-              "cinematographer": "Timothy Grucza, Jeremy Gould, Nick Kraus"
+              "cinematographer": "Timothy Grucza, Jeremy Gould, Nick Kraus, Kevin McKeever, Jeff Perlman"
             },
             {
               "film": "High Horse: The Black Cowboy",
@@ -851,7 +1732,7 @@
             },
             {
               "film": "The Man Will Burn",
-              "cinematographer": "Benji Lanpher, Consuelo Althouse, Natalie Sim"
+              "cinematographer": "Benji Lanpher, Chris Darnell, Neil Fernandez, Consuelo Althouse, Natalie Sim"
             },
             {
               "film": "Songs from the Hole",
@@ -863,11 +1744,18 @@
             },
             {
               "film": "The Yogurt Shop Murders",
-              "cinematographer": "Justin Zweifach"
+              "cinematographer": "Justin Zweifach",
+              "imdb": "tt35676401",
+              "img": "https://m.media-amazon.com/images/M/MV5BODJlNmUzMDItMjI4MC00ZDJhLWE4MDEtZjc2NDJhZGNjZDM4XkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg",
+              "dir": [
+                "Margaret Brown"
+              ]
             }
           ]
         }
-      ]
+      ],
+      "creditsSource": "https://cinemaeyehonors.com/news/cinema-eye-honors-reveals-first-awards-announcements-for-2027/",
+      "announcedAt": "2026-11-10"
     },
     {
       "id": "bsc",

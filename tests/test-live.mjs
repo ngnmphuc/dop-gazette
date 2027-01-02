@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {decide,reconcile,nsfc} from "../scripts/lib/live-results.mjs";
+import {decide,reconcile,nsfc,nsfcPosts} from "../scripts/lib/live-results.mjs";
 {
   const a="Best Cinematography", cats=[{a}];
   const vote=(host,who="A",kind="press")=>({host,kind,w:{[a]:{t:"Same film",who,how:"marked"}}});
@@ -19,6 +19,10 @@ import {decide,reconcile,nsfc} from "../scripts/lib/live-results.mjs";
   const html='<div id="post-42">Named Best Picture of 2025<p>BEST PICTURE: “Example” (45 points)<br>Runners-up:<br>“Other” (35 points)</p></div>';
   assert.deepEqual(nsfc(html,2027),{});
   assert.equal(nsfc(html,2026)["Best Picture"].t,"Example");
+  const mirror=JSON.stringify({posts:[{URL:"http://nationalsocietyoffilmcritics.com/2026/",title:"Best Picture of 2025",content:"<p>BEST PICTURE: “Example” (45 points)</p>"}]});
+  assert.equal(nsfcPosts(mirror,2026)["Best Picture"].t,"Example");
+  assert.deepEqual(nsfcPosts(mirror,2027),{});
+  assert.deepEqual(nsfcPosts(mirror.replace("nationalsocietyoffilmcritics.com","example.org"),2026),{});
   console.log("Live consensus, corrections, retention and NSFC edition checks passed");
 }
 // Unit test of the live winners matcher (scripts/lib/live-match.mjs): node tests/test-live.mjs

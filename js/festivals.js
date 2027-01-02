@@ -502,6 +502,7 @@ function liveBanner(ev,withName){
   var n=Object.keys(ev.winners||{}).length;
   var head=ev.state==="live"?'<span class="live-dot" aria-hidden="true"></span><b>LIVE</b>':"<b>Coming up</b>";
   var what=ev.state==="live"?(ev.note==="nominees not known yet"?"Waiting for nominees":plural(n,"category","categories")+" confirmed"):"Live results from "+esc(dmy(new Date(ev.start+"T12:00:00")))+(ev.startsAt?" · "+esc(hmLocal(ev.startsAt)):"");
+  if(ev.note==="source unavailable")what+=" · Official source unavailable, retrying";
   var link=withName&&festList().some(function(e){return e.id===ev.id&&+e.year===+ev.year});
   var name=esc(ev.name)+" "+esc(ev.year);
   var lines=[];

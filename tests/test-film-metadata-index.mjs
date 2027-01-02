@@ -10,7 +10,7 @@ fs.mkdirSync(path.join(root,"data"),{recursive:true});
 put("festivals.json",{updatedAt:"2026-12-19",filmInfo:{
  "Fatherland (2026 film)":{page:"Fatherland (2026 film)",qid:"Q2026",im:"tt37304295",img:"official-poster.jpg",dir:["Paweł Pawlikowski"],dop:["Łukasz Żal"],g:["Drama"],ir:7.4},
  "Fatherland (1994 film)":{page:"Fatherland (1994 film)",qid:"Q1994",im:"tt0109779",y:1994,img:"fatherland-1994.jpg",dir:["Christopher Menaul"]}
-},festivals:[{year:2027,films:[{t:"Fatherland",wp:"Fatherland (2026 film)",dop:["Łukasz Żal"]}]},{year:1994,films:[{t:"Fatherland",wp:"Fatherland (1994 film)"}]}]});
+},announced:[{year:2027,cats:[{n:[{t:"Fatherland",imdb:"tt37304295",g:["Drama","War"],who:"Nominee",w:true}]}]}],festivals:[{year:2027,films:[{t:"Fatherland",wp:"Fatherland (2026 film)",dop:["Łukasz Żal"]}]},{year:1994,films:[{t:"Fatherland",wp:"Fatherland (1994 film)"}]}]});
 put("releases.json",{updatedAt:"2026-12-19",vod:[{t:"Fatherland",y:2026,imdb:"tt37304295",pvod:"2026-12-25"}],disc:[],thr:[]});
 put("home-video.json",{updatedAt:"2026-12-19",films:[{t:"Fatherland",y:2026,imdb:"tt37304295",sig:{imdbRating:7.4,rt:93}}],cache:{"fatherland|2026":{identity:{title:"Fatherland",year:2026,imdb:"tt37304295",tmdbId:1437696},tmdbId:1437696}}});
 put("camera-lens.json",{items:{"tt37304295":{status:"found",title:"Fatherland",year:2026,url:"https://cinemateca.co/movie/fatherland-2026",checkedAt:"2026-12-19",cameraEntries:["ARRICAM LT, Zeiss Master Prime"],camera:["ARRICAM LT (some scenes)"],lens:["Zeiss Master Prime (some scenes)","Cooke S4/i (T1.3)"],negative:["35 mm","Digital"],aspectRatio:["1.66 : 1 (negative ratio)","1.85 : 1 (intended ratio)"]},"tt0109779":{status:"found",title:"Fatherland",year:1994,url:"https://cinemateca.co/movie/fatherland",camera:["WRONG CAMERA"],lens:["WRONG LENS"],negative:["WRONG NEGATIVE"],aspectRatio:["WRONG RATIO"]}}});
@@ -22,6 +22,7 @@ assert.equal(out.total,2,"the 1994 and 2026 Fatherland films remain separate whi
 const film=out.films.find(x=>x.im==="tt37304295");
 const oldFilm=out.films.find(x=>x.im==="tt0109779");
 assert.ok(film&&oldFilm,"both Fatherland releases retain distinct IMDb identities");
+assert.ok(film.g.includes("War"));assert.ok(!film.w&&!film.who);
 assert.equal(oldFilm.y,1994);
 assert.deepEqual(oldFilm.camera||[],[],"Cinemateca fields from an ambiguous same-title URL are rejected");
 assert.deepEqual(oldFilm.lens||[],[],"mismatched Cinemateca lenses are rejected");

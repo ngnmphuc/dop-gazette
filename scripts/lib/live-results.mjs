@@ -53,3 +53,11 @@ export function nsfc(html, year) {
   }
   return winners;
 }
+
+// Official WordPress.com mirror of the society's posts. Ignore unrelated links.
+export function nsfcPosts(json, year) {
+  try {
+    const posts = JSON.parse(json).posts.filter(p => /^https?:\/\/nationalsocietyoffilmcritics\.com\//i.test(p.URL));
+    return nsfc(posts.map(p => "<article>"+p.title+"<p>"+p.content+"</article>").join(""),year);
+  } catch { return {}; }
+}

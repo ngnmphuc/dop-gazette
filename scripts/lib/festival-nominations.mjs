@@ -222,3 +222,31 @@ export function mergeNominationData(upcoming = [], entries = [], now = new Date(
 export function selectFestivalCategories(grid = [], { allCats = false, cineCat = () => false } = {}) {
   return (grid || []).filter((g, i) => allCats || i < 30 || cineCat(g.a));
 }
+
+// Apply a later official release to an existing pre-event edition between full
+// scrapes. Never replace scraped results, a later stage or an unrelated edition.
+export function syncAnnouncements(fest, verified) {
+  let changed = false;
+  for (const next of verified) {
+    const same = e => e.id === next.id && +e.year === +next.year;
+    const i = (fest.announced || []).findIndex(same);
+    if (i < 0 || (fest.festivals || []).some(same)) continue;
+    const old = fest.announced[i];
+    if (!old.announcementOnly || old.nominationStage !== next.nominationStage ||
+        !next.nominationAnnouncedAt || (old.nominationAnnouncedAt || "") >= next.nominationAnnouncedAt) continue;
+    const previous = old.cats || [];
+    if (previous.some(c => c.n.some(n => n.w) || !next.cats.some(k => k.a === c.a &&
+      c.n.every(n => k.n.some(v => v.t === n.t && (!v.imdb || !n.imdb || v.imdb === n.imdb)))))) continue;
+    for (const c of next.cats) {
+      const prior = previous.find(k => k.a === c.a);
+      c.n = c.n.map(n => ({...prior?.n.find(v=>v.t===n.t), ...Object.fromEntries(Object.entries(n).filter(([,v])=>v!=null))}));
+    }
+    fest.announced[i] = next;
+    for (const list of [fest.upcoming,fest.comingUp]) {
+      const entry = list?.find(same);
+      if (entry) Object.assign(entry,nominationSummary(next),{lineup:next.nominationCount});
+    }
+    changed = true;
+  }
+  return changed;
+}

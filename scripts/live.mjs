@@ -9,7 +9,7 @@
 //   node scripts/live.mjs --now 2027-03-14T22:00Z   pretend it is that time (testing)
 // Winners are only ever taken from the event's own site, or from two different press outlets agreeing. Wikipedia
 // is not used here.
-import { decide, reconcile, nsfc } from "./lib/live-results.mjs";
+import { decide, reconcile, nsfc, nsfcPosts } from "./lib/live-results.mjs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -214,9 +214,21 @@ for (const u of fest.upcoming || []) {
   if (ev.state === "live") {
     if (u.id === "nsfc") {
       const url = "https://nationalsocietyoffilmcritics.com/";
-      const r = await get(url);
-      ev.sources = [{u:url,kind:"official",ok:r.ok}];
-      const winners = r.ok && hostOf(r.url)===hostOf(url) ? nsfc(r.text,u.year) : {};
+      const r = await get(url,8000);
+      const ok = r.ok && hostOf(r.url)===hostOf(url) && /<article|id=["']post-/.test(r.text);
+      ev.sources = [{u:url,kind:"official",ok:!!ok}];
+      let winners = ok ? nsfc(r.text,u.year) : {};
+      if (!ok) {
+        const api = "https://public-api.wordpress.com/rest/v1.1/sites/nationalsocietyoffilmcritics.com/posts/";
+        const mirror = await get(api,8000);
+        let usable = false;
+        if (mirror.ok && hostOf(mirror.url)===hostOf(api)) {
+          try { usable = JSON.parse(mirror.text).posts.some(p=>hostOf(p.URL)==="nationalsocietyoffilmcritics.com"); } catch {}
+          if (usable) winners = nsfcPosts(mirror.text,u.year);
+        }
+        ev.sources.push({u:api,kind:"official",ok:usable});
+        if (!usable) ev.note = "source unavailable";
+      }
       Object.assign(ev,reconcile(ev,{winners},new Date(NOW).toISOString()));
     } else if (!sameEdition || ["shortlist","longlist"].includes(e.nominationStage)) ev.note = "nominees not known yet";
     else {
