@@ -377,6 +377,14 @@ if (runJustWatch) {
 }
 
 // 2. Automated clean-torrent verification across JSON APIs + web trackers + EN/VI subtitles
+// Bleach: Thousand-Year Blood War is not the SRS Cinema disc Blood.
+const wrongDisc = f => f.k === "blood|2026" && f.disc?.studio === "SRS Cinema" &&
+  (f.imdb === "tt43383343" || cache[f.k]?.imdb === "tt43383343");
+films = films.filter(f => {
+  if (!wrongDisc(f)) return true;
+  delete cache[f.k];
+  return false;
+});
 const forceVerify = process.env.HV_FORCE_VERIFY === "1";
 const siteState = createSiteState();
 let verifyStats = { enabled: runVerify, checked: 0, withImdb: 0, withImg: 0, wdPosters: 0, pruned: 0, torOk: 0, leak: 0, subEn: 0, subVi: 0, subOk: 0, verified: 0, bySrc: {}, sites: {} };
@@ -461,6 +469,10 @@ applyFestivalPedigree(films, fest, wl);
 const wiFinal = watchIndex(wl);
 const beforePrune = films.length;
 films = films.filter((f) => {
+  if (wrongDisc(f)) {
+    delete cache[f.k];
+    return false;
+  }
   syncWatchlistDops(f, wiFinal);
   return recheckFilmQualification(f, cache[f.k] || {});
 });

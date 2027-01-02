@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { decodeEntities, norm } from "./lib/util.mjs";
 import { parseWts } from "./lib/whentostream.mjs";
 import {
+  supplementReleases,
   wtsMonthSlug,
   wtsTheaterSlug,
   drrDiscMonthPath,
@@ -383,6 +384,11 @@ const out = {
   src: { wts: { ok: !!vod, n: (vod || prev?.vod || []).length }, bluray: { ok: !!disc, n: (disc || prev?.disc || []).length }, dvdsreleasedates: { ok: !!(drrVod || drrDisc), vod: (drrVod || prev?.drrVod || []).length, disc: (drrDisc || prev?.drrDisc || []).length } },
   thr: thr || keepDop(prev?.thr) || [], vod: finalVod || [], disc: finalDisc || [], firstHome: firstHome || [], drrVod: drrVod || prev?.drrVod || [], drrDisc: drrDisc || prev?.drrDisc || [],
 };
+const optionalIndex = name => {
+  try { return JSON.parse(fs.readFileSync(path.join(ROOT, "data", name), "utf8")); }
+  catch { return null; }
+};
+supplementReleases(out, optionalIndex("film-metadata.json"), optionalIndex("home-video.json"));
 fs.writeFileSync(OUT, JSON.stringify(out));
 fs.writeFileSync(CACHE, JSON.stringify(cache));
 console.log(`Release facts: ${factsRead} films read, ${ratings} IMDb ratings`);

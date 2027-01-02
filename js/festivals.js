@@ -152,7 +152,20 @@ function filmInfoIndex(all){
   FILM_INFO_INDEX=ix;return ix;
 }
 function filmInfoFor(f){
-  if(f&&f.tvs)return f; // a series brings its own record (js/tv.js tvRecord): a film of the same title is not it
+  if(f&&f.tvs){
+    // Use series specs only on an exact IMDb technical page. Never assign a series kit to a season.
+    var id=f.tvs.im, series=id&&filmMetadataFor({im:id});
+    if(!series||series.im!==id||series.kitUrl!=="https://www.imdb.com/title/"+id+"/technical/")return f;
+    var result=Object.assign({},f),labels=[];
+    ["camera","lens","negative","aspectRatio"].forEach(function(k){
+      if(f[k]&&f[k].length||!Array.isArray(series[k])||!series[k].length)return;
+      if((k==="camera"||k==="lens")&&f.kit&&f.kit.length)return;
+      result[k]=series[k];
+      labels.push(k);
+    });
+    result.seriesFields=labels;
+    return result;
+  }
   var all=D.fest&&D.fest.filmInfo||{},ix=filmInfoIndex(all),wp=f&&f.wp||"",candidate=wp?all[wp]||{}:{};
   var filmYear=Number(f&&(f.year||f.y)||0);
   var sharedMatch=filmMetadataFor(f),shared=sharedMatch||{};
@@ -284,7 +297,7 @@ function filmFacts(f,t,year,tv,opt){
     }
   }
   var aspectRatios=Array.isArray(fi.aspectRatio)?fi.aspectRatio.filter(Boolean):(fi.ar?[fi.ar]:[]);
-  n.push("<span><em>Aspect ratio</em> "+(aspectRatios.length?esc(aspectRatios.join(" · ")):TBA)+"</span>");
+  n.push("<span><em>Aspect ratio"+(fi.seriesFields&&fi.seriesFields.includes("aspectRatio")?" (series)":"")+"</em> "+(aspectRatios.length?esc(aspectRatios.join(" · ")):TBA)+"</span>");
   var rd=function(d){var dt=Date.parse(d+"T12:00:00");return isNaN(dt)?esc(d):esc(dmy(new Date(dt)))};
   var rl=[];
   // Earliest global release date (across all countries, not US-only)
@@ -307,6 +320,12 @@ function filmFacts(f,t,year,tv,opt){
       }).join("")+"</div>"
     :"";
   var KR=kitRows(fi);
+  if(fi.seriesFields&&fi.seriesFields.length){
+    KR.forEach(function(row){
+      var key={"Camera":"camera","Lenses":"lens","Negative":"negative"}[row[0]];
+      if(fi.seriesFields.includes(key))row[0]+=" (series)";
+    });
+  }
   var krows=KR.map(function(z){return'<div class="fx kit"><em>'+z[0]+"</em> "+(z[1].length?esc(z[1].join(" · ")):TBA)+"</div>"}).join("");
   if(Array.isArray(fi.gearNotes)&&fi.gearNotes.length)krows+='<div class="fx kit"><em>Equipment notes</em> '+esc(fi.gearNotes.join(" · "))+"</div>";
   return studioRow(fi,false,true)+'<div class="fx">'+n.join("")+"</div>"+krows+(opt&&opt.bare?"":rels)+streamRow;

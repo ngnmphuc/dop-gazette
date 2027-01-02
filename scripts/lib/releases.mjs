@@ -301,3 +301,41 @@ export function pickFilmFacts(rows, x) {
   if (x.imdb) m = m.filter((r) => !r.im);
   return m.length === 1 ? m[0] : null;
 }
+
+// Fill display fields only. Require a stable ID or the exact listing linked by Home Video.
+export function supplementReleases(calendar, index, home) {
+  const identities = new Map(), links = new Map();
+  for (const m of index?.films || []) {
+    if (!m.im || m.media === "tv") continue;
+    identities.set(m.im, identities.has(m.im) ? null : m);
+  }
+  for (const f of home?.films || []) {
+    if (f.media === "tv" || !f.imdb || f.imdb === "tt43383343" && f.k === "blood|2026") continue;
+    for (const url of [f.disc?.u, f.vod?.u]) {
+      if (url) links.set(url, links.has(url) && links.get(url) !== f.imdb ? null : f.imdb);
+    }
+  }
+  for (const row of [...calendar.thr, ...calendar.vod, ...calendar.disc]) {
+    if (row.media === "tv" || !(row.y >= 2026) || (row.im && row.imdb && row.im !== row.imdb)) continue;
+    const linked = links.get(row.u), id = row.im || row.imdb || linked;
+    if (linked && id !== linked) continue;
+    const m = identities.get(id);
+    if (m && (!m.y || Math.abs(row.y - m.y) <= 1) &&
+        [m.t,...(m.titles || [])].some(t => String(t).trim().toLowerCase() === row.t.trim().toLowerCase())) {
+      if (!row.im && !row.imdb) row.im = id;
+      if (!row.img && /^https:\/\//.test(m.img)) row.img = m.img;
+      for (const k of ["g","dir","dop","companies"]) {
+        if (!row[k]?.length && Array.isArray(m[k]) && m[k].length && m[k].every(x=>typeof x==="string")) row[k] = m[k];
+      }
+      for (const k of ["ir","iv","rt","gro"]) if (!row[k] && m[k]) row[k] = m[k];
+    }
+    // Distributor SKU SRS312, https://www.mvdb2b.com/s/Blood/SRS312 (North American disc).
+    if (row.u === "https://www.blu-ray.com/movies/Blood-Blu-ray/424569/" &&
+        row.t === "Blood" && row.y === 2026 && row.studio === "SRS Cinema") {
+      if (!row.img) row.img = "https://mvd.cloud/images/SRS312.jpg";
+      if (!row.dir?.length) row.dir = ["Fabrizio Spurio"];
+      if (!row.g?.length) row.g = ["Horror"];
+    }
+  }
+  return calendar;
+}

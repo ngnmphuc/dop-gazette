@@ -181,5 +181,20 @@ server.close();
   check(vodFirst("2026-12-20", "2026-12-12").type === "PVOD" && vodFirst("2026-12-10", "2026-12-12").type === "SVOD", "VOD is the earliest digital date; PVOD has no preference");
   check((j.vod || []).every((x) => !(x.fmt || []).length && !/DVD|Blu-?ray|4K|DISC/i.test(x.type || "")), "no physical format under VOD");
 }
+
+{
+  const { supplementReleases } = await import("../scripts/lib/releases.mjs");
+  const { default: assert } = await import("node:assert/strict");
+  const film = {t:"Example",y:2027,im:"tt1234567",img:"https://example.org/poster",dop:["A"]};
+  const rows = [{...film,img:"",dop:["B"]},{t:"Example",y:2027},{t:"Example",y:2027,u:"disc"},
+    {t:"Example",y:2027,im:"tt8888888",u:"disc"},{t:"Example",y:2027,media:"tv",im:film.im}];
+  const data={thr:[],vod:[],disc:rows}, home={films:[{imdb:film.im,disc:{u:"disc"}}]};
+  supplementReleases(data,{films:[film]},home);
+  assert.equal(rows[0].img,film.img);
+  assert.deepEqual(rows[0].dop,["B"]);
+  assert.equal(rows[2].img,film.img);
+  for(const i of [1,3,4])assert.equal(rows[i].img,undefined);
+  console.log("Release enrichment: matching IDs, listing URLs, conflicting IDs, TV and manual credits passed");
+}
 console.log(fails.length ? `Releases test: ${fails.length} failures` : "Releases test: all passed");
 process.exit(fails.length ? 1 : 0);
