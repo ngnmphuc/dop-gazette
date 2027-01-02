@@ -31,4 +31,23 @@ try {
     assert.equal(await summarizeArticles({dir,generate:async()=>result,extract:async()=>({paragraphs:["text ".repeat(200)]})}),0);
     assert.deepEqual(Object.keys(read()),[article.id]);
   }
+  // Cached text must not jump ahead of higher scoring articles.
+  const row=(id,t,extra={})=>({...article,id,t,u:article.u+"/"+id,...extra});
+  const fav=row("fav","A conversation on set");
+  const nominee=row("nom","How they lit Night Sky");
+  const regular=row("reg","Interview with Lin Park");
+  const recent=row("new","Lighting breakdown", {p:"2026-02-01"});
+  const older=row("old","Lighting breakdown", {p:"2026-01-01"});
+  write("watchlist.json",{names:[{name:"Alex Kim",fav:true},{name:"Lin Park"}]});
+  write("dop-words.json",{people:{alex:{name:"Alex Kim",w:[{u:fav.u}]}}});
+  write("festivals.json",{festivals:[{cats:[{stage:"nominees",cine:true,a:"Cinematography",n:[{t:"Night Sky"}]}]}]});
+  write("feed/latest.json",[older,recent,regular,fav,nominee,row("reject",nominee.t,{lane:"rejected",n:["Alex Kim"]})]);
+  write("reader-cache.json",{items:{old:{paragraphs:["old ".repeat(200)]},new:{paragraphs:["new ".repeat(200)]}}});
+  const order=[];
+  await summarizeArticles({dir,limit:5,extract:async u=>({paragraphs:[(u.split("/").pop()+" ").repeat(250)]}),
+    generate:async req=>{
+      order.push(JSON.parse(req.prompt).article.split(" ")[0]);
+      return {ok:true,data:{relevant:true,summary}};
+    }});
+  assert.deepEqual(order,["nom","fav","reg","new","old"]);
 } finally { fs.rmSync(dir,{recursive:true,force:true}); }

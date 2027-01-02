@@ -73,7 +73,9 @@ function articleSummaryHTML(x){
   if((x.m&&x.m!=="t")||!D.articleSummaries)return"";
   var summary=D.articleSummaries.get(safeUrl(x.u).trim());
   if(!summary)return"";
-  return '<details class="msum article-summary"><summary class="msum-btn">Summaries <span class="msum-src">Gemini</span></summary><div class="msum-body" lang="en">'+esc(summary)+'</div></details>';
+  var caption=String(x.x||x.xe||"").trim();
+  var source=caption?'<details class="mtrans"><summary class="mtrans-btn">Caption</summary><div class="mtrans-body" dir="auto">'+esc(caption)+'</div></details>':"";
+  return '<details class="msum article-summary"><summary class="msum-btn">Summaries <span class="msum-src">Caption</span></summary><div class="msum-body"><div class="msum-tldr" lang="en">'+esc(summary)+'</div>'+source+'</div></details>';
 }
 function metaHTML(x,opt){
   opt=opt||{};
