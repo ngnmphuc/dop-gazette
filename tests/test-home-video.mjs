@@ -720,7 +720,6 @@ try {
   ok(H.isDueVerify(film, date, false, now) && !H.isDueVerify(film, date, false, now - 3600000),
     "A late run does not skip the next theatrical verification slot");
   const post = title => ({data:{title, created_utc: now/1000 - 60}});
-  const signals = (...names) => H.sceneSignals({data:{children:names.map(post)}}, [film], now);
   ok(H.evalReleaseQuality(name,film.t)?.quality === "2160p DCP" &&
     ["CAM","TS","SCR","TELESYNC","HDTC","Trailer","Sample"].every(tag =>
       !H.evalReleaseQuality(name.replace("DCP", "DCP."+tag), film.t, {imdbMatched:true})),
