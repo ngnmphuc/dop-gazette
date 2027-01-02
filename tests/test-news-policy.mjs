@@ -43,7 +43,33 @@ assert.equal(newsExclusion({t:"How hotel bookings affect location shooting durin
 assert.equal(newsExclusion({t:"Oscar winner on lighting a feature film: the year's top stories"}),null);
 assert.equal(newsExclusion({t:"Most-watched primetime telecasts: how the World Cup camera team shot the final"}),null);
 assert.equal(newsExclusion({t:"Oscar winner joins new World Cup documentary"}),null);
+const baftaWire = {t:"‘Hamnet’ eyes BAFTAs glory over ‘One Battle’, ‘Sinners’",u:"https://manilastandard.net/showbiz/hamnet-eyes-baftas-glory-over-one-battle-sinners"};
+assert.equal(newsExclusion({...baftaWire,p:"2026-02-22T11:56:00Z"}),null);
+assert.equal(filmGate({...baftaWire,p:"2027-01-01T05:43:06Z",ai:{k:1,p:"festivals"}}).why,"stale_awards_report");
+const sectionHit = {t:"SQIFF",d:"lwlies.com",u:"https://news.google.com/rss/articles/test",f:"Site: Little White Lies"};
+assert.equal(filmGate(sectionHit).why,"not_article");
+assert.equal(newsExclusion({...sectionHit,t:"SQIFF: How we photographed the documentary"}),null);
+const mixedAwards = {t:"5 burning questions for the 2027 Critics Choice Awards: Will ‘You Can See Everything’ beach ‘The Odyssey’? Is a ‘Furious’ upset brewing among TV dramas?",d:"goldderby.com",u:"https://www.goldderby.com/tv/2027/critics-choice-analysis/",f:"Awards: Critics Choice"};
+assert.equal(filmGate(mixedAwards).pillar,"festivals");
+assert.equal(filmGate({...mixedAwards,t:"How to watch the Critics Choice Awards nominations for ‘The Odyssey’"}).ok,false);
+for(const [t,u] of [
+  ["La Bola Negra leads Goya Awards nominations","https://deadline.com/film/goya"],
+  ["Shooting a documentary about Goya","https://www.europeantour.com/dpworld-tour/article/goya"],
+  ["World Festival of Animated Film Varna announces jury for 2027","https://www.awn.com/event/varna"],
+  ["Macro LED light: breakdown of a night exterior","https://nofilmschool.com/mini-macro-photography-led-light"],
+  ["Revamp your portfolio workshop: lighting breakdown","https://example.org/portfolio"]
+]) assert.equal(newsExclusion({t,u}),null,t);
+assert.equal(filmGate({t:"See The Real-Life Images That Inspired Lukas Dhont’s ‘Coward’",d:"deadline.com"}).pillar,"craft");
+assert.equal(filmGate({t:"The Second Feature Problem (and How Vivian Kerr Solved It)",d:"nofilmschool.com",x:"Independent filmmaker Vivian Kerr finished her debut feature and moved on to her next film."}).pillar,"production");
+assert.equal(filmGate({t:"The second feature problem",d:"example.org",x:"A software developer explains version control."}).ok,false);
+assert.equal(newsExclusion({t:"How we edited the Criterion Channel Teaser",x:"An interview with the film editor."}),null);
 const spam = [
+  ["Great Directors, First Features | Criterion Channel Teaser","youtube.com","watch?v=example","CRITERION","commercial_promo","Start watching the new collection on the Criterion Channel now."],
+  ["Goya makes Madeira return","europeantour.com","dpworld-tour/article/goya-makes-madeira-return","Awards: Goya","unrelated_namesake"],
+  ["World Festival of Animated Film Varna 2027","awn.com","event/world-festival-animated-film-varna-2027","awn","not_article"],
+  ["Revamp your Portfolio Workshop","productiondesignerscollective.org","revamp-your-portfolio-workshop/","design","portfolio_or_social","Our member directory attracts interest worldwide."],
+  ["Could This Tiny Macro LED Light Help You Better Illuminate Your Up-Close-and-Personal Shots?","nofilmschool.com","smallrig-rm-06b-mini-macro-photography-led-light","no-film-school","product_listing"],
+  ["Woody Allen Rejects Idea He Married His Daughter, Explains His ‘Nastiness’ in Wild Interview","variety.com","film/news/celebrity","variety","celebrity_gossip"],
   ["From meeting two Oscar winners to fish shopping with Nobu to watching Shah Rukh Khan's King at 4.30am: My wildly entertaining 2026 in the UAE","gulfnews.com","year-in-review","Awards","insufficient_film_context"],
   ["Matthew McConaughey, actor, Oscar winner, and Christian: the Cheek’s top stories","theothercheek.com.au","matthew-mcconaughey-actor-oscar-winner-and-christian-the-cheeks-top-stories/","Awards: Actor Awards","insufficient_film_context"],
   ["The 100 Most-Watched Primetime Telecasts of 2026: Football, World Cup, Oscars — Plus So Many ‘Tracker’ and ‘Marshals’ Episodes","variety.com","2026/tv/news/most-watched-primetime-telecasts-1234567/","Awards","list_filler"],

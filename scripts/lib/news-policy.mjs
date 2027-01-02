@@ -73,6 +73,29 @@ export function newsExclusion(x) {
   if (parsed && nonArticlePath(dom, parsed.pathname)) return reason("not_article","url");
   if ([raw, translated].some(t => /^index of \/\S*$/i.test(t))) return reason("not_article");
   if (!h) return null;
+  // Search can supply a fresh timestamp for old coverage, or only an outlet
+  // name and the heading of a section. Recheck these before cached approvals.
+  if (dom === "manilastandard.net" && /^\/showbiz\/hamnet-eyes-baftas-glory-over-one-battle-sinners\/?$/i.test(parsed?.pathname || "")
+      && Date.parse(x.p || x.published || x.at || "") >= Date.UTC(2026, 3, 1))
+    return reason("stale_awards_report","url"); // Source last updated 22 February 2026.
+  if (dom === "news.google.com" && /^(?:www\.)?lwlies\.com$/i.test(x.d || x.dom || "")
+      && /^(?:SQIFF|Flatpack Festival)$/i.test(raw) && !desc.trim() && !cs.leadText) return reason("not_article","headline");
+  if (dom === "awn.com" && /^\/event\/[^/]+\/?$/i.test(parsed?.pathname || "")
+      && /\bfestival\b/i.test(h) && /\b20\d\d$/.test(h) && !/\b(?:winners?|line[- ]?up|selection|competition|premieres?|jury|interview|masterclass)\b/i.test(h))
+    return reason("not_article","url");
+  // Estanislao Goya plays on the European Tour. A Goya search hit alone
+  // should not count as a Spanish film award.
+  if (dom === "europeantour.com" && /^\/(?:dpworld|challenge)-tour\/article\//i.test(parsed?.pathname || "")
+      && /\bgoya\b/i.test(h) && !/\b(?:film\w*|cinema\w*|documentar\w*|movies?|screenplay|director of photography)\b/i.test(h+" "+desc))
+    return reason("unrelated_namesake","url");
+  if (/\b(?:revamp|update|promote) your portfolio\b/i.test(h) && /\bmember directory\b/i.test(desc+" "+(cs.leadText || "")))
+    return reason("portfolio_or_social","description");
+  if (/\bmacro LED light\b/i.test(h) && /macro-photography-led-light\/?$/i.test(parsed?.pathname || "")
+      && !ANALYSIS.test(h) && !VISUAL.test(h)) return reason("product_listing","url");
+  if (/\b(?:rejects?|denies|addresses)\b.{0,45}\bmarried (?:his|her) (?:step)?daughter\b/i.test(h)
+      && !/\b(?:role|character|plays|plot|screenplay|directing|cinematograph\w*)\b/i.test(h)) return reason("celebrity_gossip");
+  if (/\bCriterion Channel (?:Teaser|Trailer)$/i.test(raw) && /\bstart watching (?:the|our) new collection\b/i.test(desc)
+      && !ANALYSIS.test(raw)) return reason("commercial_promo","description");
   if (dom === "coloristsociety.com" && /^\/colorist-mixer\/?$/i.test(parsed?.pathname || "")
       && /^join us\b/i.test(raw) && !ANALYSIS.test(h)) return reason("not_article","url");
   if (/\b(?:hotel bookings|room occupancy|bookings dip|lodging demand)\b/i.test(h)

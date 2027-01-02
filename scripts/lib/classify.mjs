@@ -830,6 +830,16 @@ function pressGate(x) {
   // film's title ("Artificial", rogerebert.com/reviews); it never lifts an exclusion.
   const feedOK = CINE_OUTLET.test(dom) || FILM_FEED(x), hint = pillarHint(x);
   const p = pillarOf({ title, original, url: feedOK ? url : "", hint });
+  // Visual research can name the film only in quotes. Require film context for
+  // "second feature" so that software/product feature stories stay out.
+  if (!p.pillar && feedOK && quotedTitle(title) &&
+      /\b(?:real[- ]life images|archival (?:images|photos|footage)|photographs|paintings) that inspired\b/i.test(title)) {
+    p.pillar = "craft"; p.by = "headline";
+  }
+  if (!p.pillar && /\b(?:second|sophomore) feature (?:problem|challenge)\b/i.test(title)
+      && /\b(?:filmmakers?|debut feature|feature film)\b/i.test(desc)) {
+    p.pillar = "production"; p.by = "lead";
+  }
   if (!v.ok) {
     if (v.code !== "insufficient_film_context") return reject(v.code, v.why, v.field, v.uncertain);
     const craftLead = v4.craftSignal && !(v4.matchedRules || []).includes("actor-only-award-selection");

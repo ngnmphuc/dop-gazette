@@ -261,6 +261,11 @@ export function pressReject(x) {
     if (m && !(r.unless && r.unless.test(full))) return { code: r.code, why: m[0].toLowerCase().trim(), field: "headline" };
   }
   const seg = pathOf(x.url).split("/").filter(Boolean).slice(0, -1).find((s) => Object.prototype.hasOwnProperty.call(NEG_PATH, s));
+  // Some mixed film/TV awards analyses are filed under /tv/. Only relax
+  // that path check, after headline checks and before the usual film gate.
+  if (seg === "tv" && /\b(?:critics[’']? choice awards|golden globes?)\b/i.test(full)
+      && /\b(?:predictions?|nominees?|nominations?|voters?|upset|frontrunners?)\b/i.test(full)
+      && quotedTitle(full) && !/\b(?:how to watch|streaming|tickets?|hosts?|red carpet|podcast)\b/i.test(full)) return null;
   if (seg === "lists" && /\b(?:nominat\w*|nominees?|winners?|short-?list)\b/i.test(full)) return null;
   if (seg && !(tvStory && NEG_PATH[seg] === "reject_tv_commerce") && !(rescued && NEG_PATH[seg] !== "reject_tv_commerce" && NEG_PATH[seg] !== "reject_acquisitions")) return { code: NEG_PATH[seg], why: "url: /" + seg + "/", field: "url.path" };
   return null;

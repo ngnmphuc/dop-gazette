@@ -857,7 +857,7 @@ function filmNews(r, pt) {
   if (/^Awards: /.test(String(r.feed || ""))) { const b = AW_LABEL.get(r.feed), a = b && aliasOf(b); if (!a || !a.test(r.title)) return false; }
   // The film press gate (classify.mjs filmGate): cinema news only, no sport, music, politics, gossip, unscripted / talk / game-show
   // news, click lists, database pages or promotions
-  const gate = filmGate({ t: r.title, te: r.te || "", x: r.desc || "", contentSignals: r.contentSignals || {}, d: r.dom, u: r.url, trust: r.trust, sec: r.sec || 0, f: r.feed, ai: r.ai, l: r.lang || "", m: r.via === "pod" || r.via === "itunes" ? "a" : "" });
+  const gate = filmGate({ p: r.pub, t: r.title, te: r.te || "", x: r.desc || "", contentSignals: r.contentSignals || {}, d: r.dom, u: r.url, trust: r.trust, sec: r.sec || 0, f: r.feed, ai: r.ai, l: r.lang || "", m: r.via === "pod" || r.via === "itunes" ? "a" : "" });
   r.filterTrace = gate.filterTrace || { lane: gate.lane || "film_press", action: gate.ok ? "accept" : "reject", matchedRules: gate.why ? [gate.why] : [], matchedField: "headline", shieldApplied: false, clusterKey: "", grayZone: false };
   r.lane = gate.lane || "film_press";
   r.pressCode = gate.ok ? "" : gate.code || "rejected";
@@ -871,7 +871,7 @@ const rawBy = {};
 for (const r of raws) rawBy[r.via] = (rawBy[r.via] || 0) + 1;
 // Pre-classify only to identify selective-fetch candidates; final classification still runs through filmGate below.
 for (const r of raws) {
-  const pre = filmGate({ t:r.title, te:r.te||"", x:r.desc||"", contentSignals:r.contentSignals||{}, d:r.dom, u:r.url, trust:r.trust });
+  const pre = filmGate({ p:r.pub, t:r.title, te:r.te||"", x:r.desc||"", contentSignals:r.contentSignals||{}, d:r.dom, u:r.url, trust:r.trust });
   r.grayZone = !pre.filterTrace?.shieldApplied && !pre.filterTrace?.matchedRules?.some((x)=>/^(?:irrelevant|reject)_|outside_pillars|sport|music|gaming|politics|gossip|promotion|click|url-context-path/.test(x));
   setEntities(r);
   const quoted = String(r.title||"").match(/[“\"']([^”\"']{2,80})[”\"']/);
@@ -945,7 +945,7 @@ for (const r of raws) {
   // A video on how a known film was shot carries the names of those who shot it
   const mk = r.via === "yt" || /(^|\.)youtube\.com$/.test(r.dom || "") ? makingOf(r.title, MAKING_FILMS) : null;
   if (mk) names = [...new Set([...names, ...mk.dop.filter((n) => WATCH.some((w) => w.name === n))])];
-  const pressGate = filmGate({ t: r.title, te: r.te || "", x: r.desc || "", contentSignals: r.contentSignals || {}, d: r.dom, u: r.url, trust: r.trust });
+  const pressGate = filmGate({ p: r.pub, t: r.title, te: r.te || "", x: r.desc || "", contentSignals: r.contentSignals || {}, d: r.dom, u: r.url, trust: r.trust });
   const strong = hasStrong(text) || !!pressGate.filterTrace?.shieldApplied || ((r.via === "yt" || r.trust === "craft" || r.trust === "tech") && hasSociety(r.title)); // craft shield is derived by the unified gate
   if (pressGate.filterTrace) { r.filterTrace = pressGate.filterTrace; r.lane = pressGate.lane || pressGate.filterTrace.lane; }
   let ok;
