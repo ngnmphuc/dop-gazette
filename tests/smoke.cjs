@@ -1015,15 +1015,10 @@ server.listen(0, async () => {
       await reader.route(/\/data\/article-summaries\.json/, route => route.fulfill({json: {items: { [tid]: {u: story.u, summary: prose} }}}));
       await reader.goto(base + "#read-" + tid, {waitUntil:"domcontentloaded"});
       const panel = reader.locator("#readBox .rd > details.article-summary");
-      await panel.locator(".msum-btn").click();
-      check(await panel.locator(".msum-src").textContent() === "Caption" &&
-        await panel.locator(".msum-tldr").isVisible() && await panel.locator(".msum-tldr").textContent() === prose &&
+      await panel.locator("summary").click();
+      check(await panel.locator(".msum-src").textContent() === "Article" && await panel.locator("summary").count() === 1 &&
+        await panel.locator(".msum-body").isVisible() && await panel.locator(".msum-body").textContent() === prose &&
         await panel.locator("b").count() === 0, "Summaries: expand Gemini prose as plain text independently of full-text access");
-      const caption = String(story.x || story.xe || "").trim();
-      if (caption) {
-        await panel.locator(".mtrans-btn").click();
-        check(await panel.locator(".mtrans-body").isVisible() && await panel.locator(".mtrans-body").textContent() === caption, "Summaries: expand original caption");
-      }
       await reader.close();
       await go("read-" + tid, 1000);
       await p.waitForSelector("#rdBody .rd-text, #rdBody .rd-card", { timeout: 20000 }).catch(() => {});

@@ -12,7 +12,7 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"dg-summary-"));
 try {
   const write=(p,v)=>fs.writeFileSync(path.join(dir,p),JSON.stringify(v));
   fs.mkdirSync(path.join(dir,"feed"));
-  write("feed/latest.json",[article,{...article,id:"duplicate"},{...article,id:"short",u:article.u+"2"}]);
+  write("feed/latest.json",[article,{...article,id:"duplicate"},{...article,id:"short",u:article.u+"2",x:"A detailed caption about lighting. ".repeat(40)}]);
   write("reader-cache.json",{items:{[article.id]:{paragraphs:["The crew bounced tungsten light off muslin. ".repeat(30)]}}});
   const summary="The crew used muslin to soften the tungsten light and keep the chase readable.";
   let calls=0;
