@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { callGeminiJSON, hasGeminiKey, outOfQuota, capText } from "./lib/gemini.mjs";
-import { contentHash, cacheHas, cacheSet, loadAiCache, saveAiCache } from "./lib/ai-cache.mjs";
+import { contentHash, cacheHas, cacheSet, loadAiCache, saveAiCache, dopWordsArchivePath } from "./lib/ai-cache.mjs";
 import { extractArticle } from "./reader-fallback-gemini.mjs";
 import { buildWatchlistMatcher, linkArchivePeople, mediaExclusion, mediaPriority, prioritizeWatchlistCandidates } from "./summarize-media-gemini.mjs";
 import { famsOf } from "../js/techcore.js";
@@ -31,8 +31,8 @@ const schema = { type:"OBJECT", properties:{ relevant:{type:"BOOLEAN"}, summary:
 
 export async function summarizeArticles({dir="data", generate=callGeminiJSON, extract=extractArticle, limit=4, now=Date.now()}={}) {
   const file = path.join(dir,"article-summaries.json");
-  const read = (name, fallback) => {
-    const p=path.join(dir,name);
+  const read = (name, fallback) => readFile(path.join(dir,name),fallback);
+  const readFile = (p, fallback) => {
     return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p,"utf8")) : fallback;
   };
   const store=read("article-summaries.json",{v:1,items:{}});
@@ -42,7 +42,7 @@ export async function summarizeArticles({dir="data", generate=callGeminiJSON, ex
   const excluded=mediaExclusion(feed);
   const matcher=linkArchivePeople(
     buildWatchlistMatcher(read("watchlist.json",{}),read("festivals.json",{})),
-    read("dop-words.json",{}).people
+    readFile(dopWordsArchivePath(dir),{})?.people
   );
   const queue=feed.filter(x=>!excluded(x) && candidate(x,matcher));
   const known=new Set(Object.values(store.items).map(s=>s.u));
