@@ -1,0 +1,16 @@
+{
+  "id": "httpswwwyoutubecomwatchvZrvDwsSCZDk",
+  "u": "https://www.youtube.com/watch?v=ZrvDwsSCZDk",
+  "t": "The Cinematography of Roger Deakins | Art of the Crew",
+  "s": "IMDb",
+  "source": "apify-youtube-transcripts",
+  "text": "[00:00] (gentle piano music)\n[00:04] [Sam Mendes] Any time I shoot a film, I want to put the audience in this world, whether it's a fantasy world or a real world.\n[00:11–01:24] (Piano continues over the montage. No further speech.)",
+  "at": "2027-01-01T17:27:54.682Z",
+  "verification": {
+    "fullAudioChecked": true,
+    "at": "2027-01-02T01:01:51.934Z",
+    "sourceUrl": "https://www.imdb.com/video/vi3351822361/",
+    "captions": "YouTube English CC, including the speaker label",
+    "durationSeconds": 84.219
+  }
+}

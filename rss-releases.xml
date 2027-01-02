@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>The DoP Gazette: Releases &amp; Drops</title>
+<link>https://ngnmphuc.github.io/dop-gazette/#releases</link>
+<atom:link href="https://ngnmphuc.github.io/dop-gazette/rss-releases.xml" rel="self" type="application/rss+xml"/>
+<description>Automatic alerts for verified clean HD+ releases, early Leaks, Blu-ray / REMUX upgrades, and EN/VI subtitles on The DoP Gazette.</description>
+<language>en</language>
+<lastBuildDate>Fri, 01 Jan 2027 13:10:20 GMT</lastBuildDate>
+<ttl>30</ttl>
+<item><title>[TV EP] Dexter: Resurrection S02E10 · 1080p WEB</title><link>https://ngnmphuc.github.io/dop-gazette/#releases</link><guid isPermaLink="false">dop-gazette-rel-tv_ep:tt33043892:s02e10</guid><pubDate>Fri, 01 Jan 2027 13:10:20 GMT</pubDate><category>TV EP</category><description>Dexter: Resurrection S02E10 · Quality: 1080p WEB · Platform: Paramount+ · Subtitles: EN · IMDb: tt33043892. On The DoP Gazette: https://ngnmphuc.github.io/dop-gazette/#releases</description></item>
+<item><title>[TV EP] Yellowjackets S04E07 · 1080p WEB</title><link>https://ngnmphuc.github.io/dop-gazette/#releases</link><guid isPermaLink="false">dop-gazette-rel-tv_ep:tt11041332:s04e07</guid><pubDate>Fri, 01 Jan 2027 13:10:20 GMT</pubDate><category>TV EP</category><description>Yellowjackets S04E07 · Quality: 1080p WEB · Platform: Paramount+ · IMDb: tt11041332. On The DoP Gazette: https://ngnmphuc.github.io/dop-gazette/#releases</description></item>
+<item><title>[NEW HD+] The Hunger Games: Sunrise on the Reaping (2026) · 1080p WEBRip</title><link>https://ngnmphuc.github.io/dop-gazette/#releases</link><guid isPermaLink="false">dop-gazette-rel-release:tt32558705</guid><pubDate>Mon, 28 Dec 2026 04:58:36 GMT</pubDate><category>NEW HD+</category><description>The Hunger Games: Sunrise on the Reaping (2026) · Quality: 1080p WEBRip · Subtitles: VI/EN · IMDb: tt32558705. On The DoP Gazette: https://ngnmphuc.github.io/dop-gazette/#releases</description></item>
+<item><title>[LEAK] Ebenezer (2026) · 1080p WEB-DL</title><link>https://ngnmphuc.github.io/dop-gazette/#releases</link><guid isPermaLink="false">dop-gazette-rel-leak:tt38773219</guid><pubDate>Sun, 27 Dec 2026 12:36:15 GMT</pubDate><category>LEAK</category><description>Ebenezer (2026) · Quality: 1080p WEB-DL · Subtitles: VI/EN · IMDb: tt38773219. On The DoP Gazette: https://ngnmphuc.github.io/dop-gazette/#releases</description></item>
+</channel>
+</rss>

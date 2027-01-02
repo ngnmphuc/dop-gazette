@@ -1,0 +1,29 @@
+{
+ "name": "The DoP Gazette",
+ "short_name": "DoP Gazette",
+ "description": "Cinematography news gathered automatically from around the world: interviews, masterclasses, podcasts, behind the scenes, festival line-ups and new projects of cinematographers.",
+ "lang": "en",
+ "dir": "ltr",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#121314",
+ "theme_color": "#121314",
+ "categories": ["news", "education", "entertainment"],
+ "icons": [
+  { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+  { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+  { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+ ],
+ "shortcuts": [
+  { "name": "Latest", "url": "./#latest", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+  { "name": "Reels", "url": "./#reels", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+  { "name": "Podcasts", "url": "./#podcasts", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+  { "name": "Tech", "url": "./#tech", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+  { "name": "Festivals", "url": "./#festivals", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+  { "name": "Watchlist", "url": "./#watchlist", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+  { "name": "Saved", "url": "./#saved", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+ ]
+}
