@@ -46,6 +46,7 @@ function loadScreenplays(done){
       if(x.imdbId&&!byImdb[x.imdbId])byImdb[x.imdbId]=x;
       if(x.dop){var dk=slug(x.dop);(byDop[dk]=byDop[dk]||{name:x.dop,items:[]}).items.push(x)}
     });
+    indexSeries(v.items);
     SP.data=v;SP.byKey=byKey;SP.byImdb=byImdb;SP.byDop=byDop;
     // Fill only the cards still mounted when the catalogue arrives, without resetting the view.
     document.querySelectorAll("template[data-sp-pending]").forEach(function(el){
@@ -218,7 +219,60 @@ function creditsHTML(x){
   return rows.length?'<dl class="sp-cr">'+rows.join("")+"</dl>":"";
 }
 
-function card(x,hl){
+// Resolve missing IDs against the whole catalogue so filters cannot change identity.
+var seriesKeys=new WeakMap();
+function indexSeries(items){
+  var ids=new Map();
+  function titleKey(x){return norm(x.title)+"|"+(x.year||"")}
+  items.forEach(function(x){
+    if(x.mediaType!=="series"||!x.imdbId)return;
+    var key=titleKey(x);
+    if(!ids.has(key))ids.set(key,x.imdbId);
+    else if(ids.get(key)!==x.imdbId)ids.set(key,null);
+  });
+  items.forEach(function(x){
+    if(x.mediaType!=="series")return;
+    var key=titleKey(x);
+    seriesKeys.set(x,x.imdbId||ids.get(key)||key);
+  });
+}
+
+// Group after filtering and sorting, before pagination. The first match sets the year and rank.
+function groupScripts(items){
+  var groups=new Map();
+  items.forEach(function(x){
+    var key=seriesKeys.get(x)||x;
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(x);
+  });
+  return Array.from(groups.values());
+}
+
+function episodeOrder(x){
+  var label=x.episodeLabel||"";
+  return /^s\d+e\d+/i.test(label)?label:x.scriptType==="Pilot"?"S0E0":"Z"+label;
+}
+
+function card(scripts,hl){
+  var x=scripts[0],body;
+  if(scripts.length===1){
+    body=(x.episodeLabel?'<p class="bk-st">'+esc(x.episodeLabel)+"</p>":"")+scriptBody(x);
+  }else{
+    x={...x,scriptType:"Series",writers:[],posterPath:scripts.find(function(s){return s.posterPath})?.posterPath};
+    body='<p class="bk-st">'+scripts.length+' scripts</p>'+scripts.slice().sort(function(a,b){
+      return episodeOrder(a).localeCompare(episodeOrder(b),"en",{numeric:true});
+    }).map(function(s){
+      var label=s.episodeLabel||s.scriptType||"Script";
+      if(s.sourceName)label+=" · "+s.sourceName;
+      return '<details class="bk-d"><summary class="bk-st">'+esc(label)+'</summary>'+scriptBody(s)+'</details>';
+    }).join("");
+  }
+  return'<article class="bk sp-card">'+poster(x)+'<div class="bk-bd">'
+    +"<"+hl+' class="bk-t">'+esc(x.title)+(x.year?' <span class="na">('+esc(String(x.year))+")</span>":"")+"</"+hl+">"
+    +body+"</div></article>";
+}
+
+function scriptBody(x){
   var u=resolveReadUrl(x);
   var tags=x.tags||[];
   var chips=[];
@@ -237,15 +291,12 @@ function card(x,hl){
     return'<a href="'+esc(normalizeScriptSlugUrl(a.url))+'" target="_blank" rel="noopener noreferrer">'+(esc(a.label||"Mirror"))+(a.accessType==="login-required"?" (login)":"")+"</a>";
   }).join(" · ");
   if(x.roundup&&safeUrl(x.roundup))alts+=(alts?" · ":"")+'<a href="'+esc(safeUrl(x.roundup))+'" target="_blank" rel="noopener noreferrer">The Playlist ↗</a>';
-  return'<article class="bk sp-card">'+poster(x)+'<div class="bk-bd">'
-    +"<"+hl+' class="bk-t">'+esc(x.title)+(x.year?' <span class="na">('+esc(String(x.year))+")</span>":"")+"</"+hl+">"
-    +(x.episodeLabel?'<p class="bk-st">'+esc(x.episodeLabel)+"</p>":"")
-    +creditsHTML(x)
+  return creditsHTML(x)
     +(chips.length?'<div class="bk-tags">'+chips.join("")+"</div>":"")
     +'<div class="sp-act">'+(u?'<a class="btn sp-btn" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Read</a>':"")
     +(x.accessType==="login-required"?'<span class="na">Free login on source</span>':"")
     +(alts?'<span class="sp-alt">'+alts+"</span>":"")
-    +"</div></div></article>";
+    +"</div>";
 }
 
 function hay(x){
@@ -323,17 +374,17 @@ function tagBarHTML(){
 function yearOptionsHTML(){
   var yrs={};
   SP.data.items.forEach(function(x){
-    if(x.mediaType===st.media&&x.year)yrs[x.year]=(yrs[x.year]||0)+1;
+    if(x.mediaType===st.media&&x.year)(yrs[x.year]||(yrs[x.year]=new Set())).add(seriesKeys.get(x)||x);
   });
   var yKeys=Object.keys(yrs).sort(function(a,b){return Number(b)-Number(a)});
   if(st.year&&!yrs[st.year])st.year="";
   return'<option value="">Any year</option>'+yKeys.map(function(y){
-    return'<option value="'+esc(y)+'"'+(st.year===y?" selected":"")+">"+esc(y)+" ("+yrs[y]+")</option>";
+    return'<option value="'+esc(y)+'"'+(st.year===y?" selected":"")+">"+esc(y)+" ("+yrs[y].size+")</option>";
   }).join("");
 }
 
 function controls(){
-  return'<div class="views sp-med" role="group" aria-label="Media type">'+MEDIA.map(function(m){return'<button type="button" data-spmed="'+m[0]+'" aria-pressed="'+(st.media===m[0])+'">'+m[1]+' <span class="n">'+filtered(m[0],true).length+"</span></button>"}).join("")+"</div>"
+  return'<div class="views sp-med" role="group" aria-label="Media type">'+MEDIA.map(function(m){return'<button type="button" data-spmed="'+m[0]+'" aria-pressed="'+(st.media===m[0])+'">'+m[1]+' <span class="n">'+groupScripts(filtered(m[0],true)).length+"</span></button>"}).join("")+"</div>"
     +'<div class="chips sp-tags" id="spTags" role="group" aria-label="Category filters">'+tagBarHTML()+"</div>"
     +'<div class="mtools sp-f"><input id="spQ" class="search" type="search" placeholder="Title, writer, director, DoP, source…" aria-label="Search screenplays" autocomplete="off" value="'+esc(st.q)+'">'
     +'<label class="vh" for="spYear">Year</label><select id="spYear">'+yearOptionsHTML()+"</select></div>"
@@ -342,22 +393,22 @@ function controls(){
 }
 
 function renderList(){
-  var L=sorted(filtered()),box=$("spList"),shown=L.slice(0,st.lim),html="";
+  var matches=filtered(),L=groupScripts(sorted(matches)),box=$("spList"),shown=L.slice(0,st.lim),html="";
   if(shown.length){
     var groups=[],by={};
-    shown.forEach(function(x){var g=yearGroupLabel(x.year);if(!by[g]){by[g]=[];groups.push(g)}by[g].push(x)});
+    shown.forEach(function(x){var g=yearGroupLabel(x[0].year);if(!by[g]){by[g]=[];groups.push(g)}by[g].push(x)});
     html=groups.map(function(g){return'<h3 class="dayh">'+esc(g)+' <span class="n">'+by[g].length+'</span></h3><div class="bk-grid">'+by[g].map(function(x){return card(x,"h4")}).join("")+"</div>"}).join("");
     if(L.length>st.lim)html+='<button type="button" class="more" id="spMore">Show more ('+(L.length-st.lim)+")</button>";
   }
   box.innerHTML=html||'<p class="empty">No screenplays matching these filters.</p>';
   box.querySelectorAll("img[data-jk]").forEach(function(im){var swap=function(){var t=im.parentNode.querySelector("template.bk-jt");if(t){im.insertAdjacentHTML("afterend",t.innerHTML);t.remove()}im.remove()};if(im.complete&&!im.naturalWidth&&im.getAttribute("src"))swap();else im.addEventListener("error",swap,{once:true})});
-  document.querySelectorAll("#spBox [data-spmed]").forEach(function(b){var k=b.getAttribute("data-spmed");b.setAttribute("aria-pressed",String(st.media===k));b.querySelector(".n").textContent=filtered(k,true).length});
+  document.querySelectorAll("#spBox [data-spmed]").forEach(function(b){var k=b.getAttribute("data-spmed");b.setAttribute("aria-pressed",String(st.media===k));b.querySelector(".n").textContent=groupScripts(filtered(k,true)).length});
   if($("spTags"))$("spTags").innerHTML=tagBarHTML();
   if($("spYear")){$("spYear").innerHTML=yearOptionsHTML();$("spYear").value=st.year}
   var dopN=st.dop&&SP.byDop[st.dop]?SP.byDop[st.dop].name:st.dop;
   $("spAct").innerHTML=st.dop?'<button type="button" class="chip-x" data-spdop="" aria-label="Remove filter: DoP '+esc(dopN)+'">DoP: '+esc(dopN)+" ✕</button>":"";
   var m=SP.data.meta||{};
-  $("spSrc").innerHTML=esc(plural(L.length,"script","scripts"))+(m.generatedAt?" · updated "+esc(when(m.generatedAt)):"");
+  $("spSrc").innerHTML=(st.media==="series"?L.length+" series · ":"")+esc(plural(matches.length,"script","scripts"))+(m.generatedAt?" · updated "+esc(when(m.generatedAt)):"");
 }
 
 function renderScreenplays(){
